@@ -132,3 +132,46 @@ chapters, table of contents, reader layout, one sample chapter).
 - Better Auth's CLI loads `lib/auth.ts` outside Next.js, so `lib/auth.ts` and `lib/db.ts` do not import `server-only`.
   They are only imported from server code (`lib/access.ts` does import it).
 - GitHub's numeric id is used, not the login name, because a login name can be renamed and then taken by someone else.
+
+## 2026-12-13: Milestone 3, online on Vercel (private)
+
+**Plan:**
+- **Vercel project** `ember-book` on the author's Hobby account (free), Git-connected later; first deploys from the CLI.
+  Functions in **sin1** (Singapore), the region nearest the author.
+- **Database:** Neon Postgres from the Vercel Marketplace, **free plan**, region sin1. Its `DATABASE_URL` goes to the
+  Vercel project only (no env pull into `.env.local`, which keeps the local Docker database).
+  `npm run db:migrate` is run against it once from this machine.
+- **Second GitHub OAuth app**, "Ember book", with callback `https://<production domain>/api/auth/callback/github`. A
+  GitHub OAuth app has one callback URL, so the local app stays for local work.
+- **Production env vars** (set with `vercel env add`, never printed): a new `BETTER_AUTH_SECRET` (not the local one),
+  `BETTER_AUTH_URL` = the production domain, the new OAuth app's id and secret, `ALLOWED_GITHUB_IDS`.
+- **Chapter files:** chapters are read from `content/` at request time, so `outputFileTracingIncludes` puts
+  `content/**` in the server bundle.
+- **Checks:** `npm run test:access` against the live site (its throwaway users go into Neon and are removed after),
+  no chapter text in any public file, and the author signs in with GitHub on the live site.
+
+**Done:**
+- **Vercel project** `ember-book` (Hobby). Production: **https://ember-book-plum.vercel.app**. Functions run in sin1
+  (`vercel.json`).
+  - Deployed from the CLI. `.vercelignore` keeps `.env*`, `.next`, `node_modules` and `.git` from being uploaded.
+  - `vercel link` added a `VERCEL_OIDC_TOKEN` to `.env.local`; it was removed, since it isn't needed locally.
+- **Neon** `ember-book-db`, Free plan, sin1, connected to production and preview. `npm run db:migrate` created the five
+  tables (`user`, `session`, `account`, `verification`, `reading_progress`).
+- **Production env vars:**
+  - `BETTER_AUTH_SECRET`: new, generated on this machine and piped in, never printed; stored as Sensitive.
+  - `BETTER_AUTH_URL`.
+  - `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, from the second OAuth app "Ember book". The secret is stored as
+    Sensitive.
+  - `ALLOWED_GITHUB_IDS`.
+  - Preview deployments get no auth settings, so previews can't sign anyone in.
+- **Chapter files:** `outputFileTracingIncludes` ships `content/**` with the server code.
+
+**Checks on the live site:**
+- `TEST_PUBLIC_ONLY=1 npm run test:access`: **9 of 9 pass** (no cookie → 307 / 401; forged cookie → no text, 401).
+  - The signed-session cases can't run against production: its auth secret is write-only in Vercel, by design.
+  - Those cases run locally against the same code: 23 of 23 pass.
+- **Sign-in start:** `POST /api/auth/sign-in/social` sends the browser to github.com with
+  `redirect_uri=https://ember-book-plum.vercel.app/api/auth/callback/github` and scope `read:user user:email`.
+- **Public files:** none of the 8 public JS files served with the sign-in page contains chapter text.
+- **Search engines:** pages carry `noindex, nofollow`.
+- **Still to do:** the author signs in on the live site.

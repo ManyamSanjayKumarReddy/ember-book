@@ -1,5 +1,7 @@
 // Access tests against a running server (default http://localhost:3000) and the local database.
 //   npm run test:access            (needs .env.local loaded and `next start` running)
+//   TEST_BASE_URL=https://… TEST_PUBLIC_ONLY=1 npm run test:access
+//                                  (a deployed site: only the checks that need no database or auth secret)
 // Checks that book text is shown only to a valid session whose GitHub id is on the allowlist, and that reading
 // progress is saved and validated. Creates two throwaway users (test-stranger, test-owner) and removes them after.
 import { createHmac, randomBytes } from "node:crypto";
@@ -10,8 +12,9 @@ const BASE = process.env.TEST_BASE_URL ?? "http://localhost:3000";
 const CH = "what-an-inference-engine-does";
 // A sentence from the chapter: if it appears in a response, the text leaked.
 const PROBE = readFileSync(`content/chapters/${CH}.md`, "utf8").match(/^A language model is a function\.[^\n]{0,20}/m)[0];
-const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
-await db.connect();
+const PUBLIC_ONLY = process.env.TEST_PUBLIC_ONLY === "1";
+const db = PUBLIC_ONLY ? null : new pg.Client({ connectionString: process.env.DATABASE_URL });
+await db?.connect();
 
 let failed = 0;
 const check = (name, ok, extra = "") => {
@@ -54,15 +57,17 @@ try {
 
   // 2. Forged cookie, unknown stranger, and the owner.
   const forged = "better-auth.session_token=forged.c2lnbmF0dXJl";
-  const stranger = await makeSession("stranger", "1");
-  const owner = await makeSession("owner", process.env.ALLOWED_GITHUB_IDS.split(",")[0].trim());
-  for (const [who, cookie] of [["forged cookie", forged], ["signed-in stranger", stranger]]) {
+  const cases = [["forged cookie", forged]];
+  if (!PUBLIC_ONLY) cases.push(["signed-in stranger", await makeSession("stranger", "1")]);
+  for (const [who, cookie] of cases) {
     const body = await (await get(`/read/${CH}`, cookie)).text();
     check(`${who}: no chapter text`, !body.includes(PROBE));
     check(`${who}: told to sign in`, body.includes("NEXT_REDIRECT;replace;/sign-in"));
     check(`${who}: search is 401`, (await get("/api/search", cookie)).status === 401);
     check(`${who}: progress is 401`, (await post("/api/progress", cookie, { slug: CH, anchor: "", ratio: 0.1 })).status === 401);
   }
+  if (PUBLIC_ONLY) throw "public-only";
+  const owner = await makeSession("owner", process.env.ALLOWED_GITHUB_IDS.split(",")[0].trim());
   const body = await (await get(`/read/${CH}`, owner)).text();
   check("owner: sees the chapter", body.includes(PROBE));
   check("owner: search works", (await get("/api/search", owner)).status === 200);
@@ -85,9 +90,11 @@ try {
     const s = (await post("/api/progress", owner, b)).status;
     check(`progress rejects ${name}`, s === want, `got ${s}`);
   }
+} catch (e) {
+  if (e !== "public-only") throw e;
 } finally {
-  await db.query(`DELETE FROM "user" WHERE id IN ('test-stranger', 'test-owner')`); // sessions + progress cascade
-  await db.end();
+  await db?.query(`DELETE FROM "user" WHERE id IN ('test-stranger', 'test-owner')`); // sessions + progress cascade
+  await db?.end();
 }
 console.log(failed ? `\n${failed} FAILED` : "\nall passed");
 process.exit(failed ? 1 : 0);
