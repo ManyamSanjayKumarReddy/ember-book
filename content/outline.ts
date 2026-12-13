@@ -1,0 +1,68 @@
+// The whole book, in reading order. A chapter's text lives in content/chapters/<slug>.md;
+// entries without a file yet are shown in the table of contents as "not written yet".
+
+export type OutlineChapter = {
+  slug: string;
+  title: string;
+  /** "1", "2", ... for numbered chapters; "A", "B" for appendices; undefined for front matter. */
+  label?: string;
+};
+
+export type OutlinePart = { title: string; chapters: OutlineChapter[] };
+
+export const BOOK_TITLE = "Building an LLM Inference Engine from Scratch";
+export const BOOK_SUBTITLE = "The making of Ember, from a laptop CPU to beating llama.cpp";
+
+export const OUTLINE: OutlinePart[] = [
+  {
+    title: "Front matter",
+    chapters: [{ slug: "preface", title: "Preface" }],
+  },
+  {
+    title: "Part I: A working engine",
+    chapters: [
+      { slug: "what-an-inference-engine-does", title: "What an inference engine does", label: "1" },
+      { slug: "the-transformer-from-scratch", title: "The transformer from scratch", label: "2" },
+      { slug: "tokenizer-sampling-chat", title: "Tokenizer, sampling and chat templates", label: "3" },
+      { slug: "openai-compatible-server", title: "An OpenAI-compatible server", label: "4" },
+    ],
+  },
+  {
+    title: "Part II: Measuring",
+    chapters: [{ slug: "benchmarks", title: "Benchmarks and where time goes", label: "5" }],
+  },
+  {
+    title: "Part III: Fitting and speeding up",
+    chapters: [
+      { slug: "int8-weights", title: "Int8 weights", label: "6" },
+      { slug: "prefix-caching", title: "Prefix caching", label: "7" },
+      { slug: "continuous-batching", title: "Continuous batching", label: "8" },
+      { slug: "speculative-decoding", title: "Speculative decoding", label: "9" },
+    ],
+  },
+  {
+    title: "Part IV: Down to the hardware",
+    chapters: [
+      { slug: "rust-and-simd", title: "A Rust core and SIMD", label: "10" },
+      { slug: "int8-prompts-vnni", title: "Int8 prompts with AVX-VNNI", label: "11" },
+      { slug: "gguf-format", title: "The GGUF format", label: "12" },
+      { slug: "four-bit-kernels", title: "4-bit kernels", label: "13" },
+      { slug: "matching-llama-cpp", title: "Matching llama.cpp: threads, clocks and heat", label: "14" },
+      { slug: "beating-llama-cpp-prompts", title: "Beating llama.cpp on prompts: the interleaved layout", label: "15" },
+      { slug: "shipping-docker", title: "Shipping it: Docker", label: "16" },
+    ],
+  },
+  {
+    title: "Part V: Where Ember goes next",
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "17" }],
+  },
+  {
+    title: "Appendices",
+    chapters: [
+      { slug: "glossary", title: "Glossary", label: "A" },
+      { slug: "every-test", title: "Every test", label: "B" },
+      { slug: "every-experiment", title: "Every experiment and its results", label: "C" },
+      { slug: "how-we-benchmark", title: "How we benchmark", label: "D" },
+    ],
+  },
+];
