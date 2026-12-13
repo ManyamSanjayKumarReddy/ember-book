@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Search } from "./Search";
 import { ThemeToggle } from "./ThemeToggle";
+import { SignOutButton } from "./UserMenu";
 
 export function TopBar({ children }: { children?: React.ReactNode }) {
   return (
@@ -15,6 +16,7 @@ export function TopBar({ children }: { children?: React.ReactNode }) {
         <div className="ml-auto flex items-center gap-2">
           <Search />
           <ThemeToggle />
+          <SignOutButton />
         </div>
       </div>
     </header>

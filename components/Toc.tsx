@@ -3,7 +3,16 @@ import Link from "next/link";
 import type { TocEntry } from "@/lib/book";
 
 /** The whole book: parts, chapters (written ones are links), with the current chapter highlighted. */
-export function Toc({ toc, current }: { toc: TocEntry[]; current?: string }) {
+export function Toc({
+  toc,
+  current,
+  progress = {},
+}: {
+  toc: TocEntry[];
+  current?: string;
+  /** How far the reader got in each chapter they opened (0..1). */
+  progress?: Record<string, number>;
+}) {
   const parts = [...new Set(toc.map((c) => c.part))];
   return (
     <nav className="space-y-5 text-sm">
@@ -31,7 +40,12 @@ export function Toc({ toc, current }: { toc: TocEntry[]; current?: string }) {
                       }`}
                     >
                       {label}
-                      <span>{c.title}</span>
+                      <span className="flex-1">{c.title}</span>
+                      {c.slug in progress && (
+                        <span className="shrink-0 pl-1 text-xs tabular-nums text-muted" title="How far you have read">
+                          {progress[c.slug] >= 0.97 ? "✓" : `${Math.round(progress[c.slug] * 100)}%`}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );

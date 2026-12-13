@@ -5,7 +5,8 @@ import { Toc } from "@/components/Toc";
 import { TopBar } from "@/components/TopBar";
 import { BOOK_SUBTITLE, BOOK_TITLE } from "@/content/outline";
 import { requireReader } from "@/lib/access";
-import { getToc } from "@/lib/book";
+import { chapterName, getToc } from "@/lib/book";
+import { getAllProgress } from "@/lib/progress";
 
 export default function Home() {
   return (
@@ -21,10 +22,13 @@ export default function Home() {
 }
 
 async function Contents() {
-  await requireReader();
-  const toc = await getToc();
+  const reader = await requireReader();
+  const [toc, progress] = await Promise.all([getToc(), getAllProgress(reader.userId)]);
   const written = toc.filter((c) => c.written);
   const first = written[0];
+  const lastRead = progress.find((p) => written.some((c) => c.slug === p.slug));
+  const lastChapter = lastRead && written.find((c) => c.slug === lastRead.slug);
+  const done = Object.fromEntries(progress.map((p) => [p.slug, p.ratio]));
   return (
     <>
       <section className="mb-12 rounded-2xl border border-line bg-panel p-8">
@@ -34,7 +38,19 @@ async function Contents() {
         <p className="mt-6 text-sm text-muted">
           {written.length} of {toc.length} chapters written · private reading copy
         </p>
-        {first && (
+        {lastRead && lastChapter ? (
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <Link
+              href={`/read/${lastChapter.slug}`}
+              className="inline-block rounded-lg bg-accent px-5 py-2.5 font-medium text-white hover:opacity-90"
+            >
+              Continue reading
+            </Link>
+            <span className="text-sm text-muted">
+              {chapterName(lastChapter)} · {Math.round(lastRead.ratio * 100)}% read
+            </span>
+          </div>
+        ) : first && (
           <Link
             href={`/read/${first.slug}`}
             className="mt-6 inline-block rounded-lg bg-accent px-5 py-2.5 font-medium text-white hover:opacity-90"
@@ -44,7 +60,7 @@ async function Contents() {
         )}
       </section>
       <h2 className="mb-4 text-xl font-semibold">Contents</h2>
-      <Toc toc={toc} />
+      <Toc toc={toc} progress={done} />
     </>
   );
 }

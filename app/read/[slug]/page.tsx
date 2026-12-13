@@ -5,11 +5,13 @@ import { Suspense } from "react";
 
 import { CodeCopy } from "@/components/CodeCopy";
 import { OnThisPage } from "@/components/OnThisPage";
+import { ProgressTracker } from "@/components/ProgressTracker";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { Toc } from "@/components/Toc";
 import { TopBar } from "@/components/TopBar";
 import { requireReader } from "@/lib/access";
 import { chapterName, getChapter, getNeighbours, getToc } from "@/lib/book";
+import { getAllProgress } from "@/lib/progress";
 
 export async function generateStaticParams() {
   return (await getToc()).filter((c) => c.written).map((c) => ({ slug: c.slug }));
@@ -30,10 +32,17 @@ export default function ReadPage(props: PageProps<"/read/[slug]">) {
 }
 
 async function Reader({ params }: { params: Promise<{ slug: string }> }) {
-  await requireReader();
+  const reader = await requireReader();
   const { slug } = await params;
-  const [chapter, toc, { prev, next }] = await Promise.all([getChapter(slug), getToc(), getNeighbours(slug)]);
+  const [chapter, toc, { prev, next }, progress] = await Promise.all([
+    getChapter(slug),
+    getToc(),
+    getNeighbours(slug),
+    getAllProgress(reader.userId),
+  ]);
   if (!chapter) notFound();
+  const done = Object.fromEntries(progress.map((p) => [p.slug, p.ratio]));
+  const here = progress.find((p) => p.slug === slug);
   const minutes = Math.max(1, Math.round(chapter.words / 230));
 
   return (
@@ -42,7 +51,7 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
         <details className="lg:hidden">
           <summary className="cursor-pointer list-none rounded-md px-2 py-1 text-muted hover:bg-panel">☰</summary>
           <div className="absolute left-0 top-14 max-h-[80vh] w-80 overflow-y-auto border-b border-r border-line bg-paper p-4 shadow-lg">
-            <Toc toc={toc} current={slug} />
+            <Toc toc={toc} current={slug} progress={done} />
           </div>
         </details>
       </TopBar>
@@ -51,7 +60,7 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
       </div>
       <div className="mx-auto flex max-w-[90rem]">
         <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 overflow-y-auto border-r border-line p-5 lg:block">
-          <Toc toc={toc} current={slug} />
+          <Toc toc={toc} current={slug} progress={done} />
         </aside>
         <main className="min-w-0 flex-1 px-6 py-10 sm:px-10">
           <article className="mx-auto max-w-3xl">
@@ -67,6 +76,11 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
               dangerouslySetInnerHTML={{ __html: chapter.html }}
             />
             <CodeCopy targetId="chapter-body" />
+            <ProgressTracker
+              slug={slug}
+              bodyId="chapter-body"
+              saved={here ? { anchor: here.anchor, ratio: here.ratio } : null}
+            />
             <nav className="mt-16 grid gap-4 border-t border-line pt-8 sm:grid-cols-2">
               {prev ? (
                 <Link href={`/read/${prev.slug}`} className="rounded-xl border border-line p-4 hover:bg-panel">
