@@ -269,3 +269,23 @@ The local tests missed it because their fixture users had `githubId` written dir
 - Chapter 10, *A Rust core and SIMD* (Steps 31–32).
 - Chapter 11, *Int8 prompts with AVX-VNNI* (Steps 33–36, including 34b, 35b and the batch-invariance lesson).
 - Render check: 11 of 11 chapters.
+
+**Batch 4 done (2026-12-14):**
+- Chapter 12, *The GGUF format* (Steps 37–39 and 45: file layout, block formats, the AWQ surprise, the
+  plausible → close → exact comparison with llama.cpp, split files).
+- Chapter 13, *4-bit kernels* (Steps 40–43: float kernel, W4A8, the offset-term bug, whole layers in Rust, the prompt
+  kernel, group-128 dropped by the 1.3× rule, Qwen2.5-3B).
+- Chapter 14, *Matching llama.cpp* (Step 44: lean kernel, the 920 MHz clock, the spinning pool, one call per token).
+- Chapter 15, *Beating llama.cpp on prompts* (Steps 47–49: two cache hypotheses rejected, the instruction mix, the
+  8-row interleaved layout, the compact layout for decode).
+- Chapter 16, *Shipping it: Docker* (Step 46 and the Stage 8 summary).
+- Chapter 17, *Vision and roadmap* (docs/VISION.md, presented as a plan, not as results).
+- **Corrected against the log and code before publishing:**
+  - Chapter 14's "matches llama.cpp on AC": in that run only the old kernel matched (8.22 vs 8.24), and the lean
+    kernel was 8% behind in a run where the power source changed. Now stated that way.
+  - Chapter 16: not every SIMD kernel needs VNNI; the run-time check is shown as the real `has_avx_vnni()`.
+  - Chapter 17: the 8,000-token KV size, recomputed as 0.46 GB (56 KB per token).
+  - Perplexities on the 8,191-token and 14,366-token texts are labelled, so they aren't compared with each other.
+  - Chapters 10 and 11 now point to Chapters 13 and 14 for moving decode into Rust.
+- Render check: 17 of 17 chapters.
+- Left: Preface, Appendices A–D.

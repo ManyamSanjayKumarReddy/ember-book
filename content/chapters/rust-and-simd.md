@@ -276,7 +276,7 @@ data much bigger than the caches, or you measure the cache.**
 A second detail: on the tiny attention projections (`qkv` and `o`, about 3 MB), Rust was *slower* than C++ (0.10
 against 0.05 ms). The fixed cost of a call (Python to Rust, allocating the output, waking 12 threads) dominates a
 kernel that only takes tens of microseconds. That cost matters later, when the whole decode step moves into Rust
-(Chapter 14).
+(Chapters 13 and 14).
 
 ## 10.7 What it meant
 

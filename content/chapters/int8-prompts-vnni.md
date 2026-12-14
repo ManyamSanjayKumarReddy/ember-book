@@ -358,7 +358,7 @@ W8A16 kernel as plain decoding.
 
 - **Decode:** a Rust port runs at the same speed as C++, because decode is limited by RAM bandwidth. A 1.5B decode step
   takes ~100 ms where streaming 1.78 GB at 21 GB/s takes ~85 ms, so moving the rest of decode to Rust could win at most
-  ~15%. Deferred (Chapter 14 comes back to it).
+  ~15%. Deferred (Chapters 13 and 14 come back to it).
 - **Prefill:** int8 activations with group-128 scales (+0.5% perplexity) let the matmuls use VNNI, and whole layers in
   one work-stealing pool keep all 10 cores busy: **2–2.6× faster prompts** (1,024 tokens on Qwen-1.5B: 18.7 s →
   8.0 s), the default for int8 models.
