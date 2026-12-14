@@ -251,3 +251,15 @@ The local tests missed it because their fixture users had `githubId` written dir
   - three sentences that claimed more than the log records.
 - `scripts/test-access.mjs` now also checks that every written chapter renders for the owner with no KaTeX errors:
   4 of 4.
+
+**Batch 2 done:**
+- Chapter 5, *Benchmarks and where time goes* (Step 10).
+- Chapter 6, *Int8 weights* (Steps 11–17).
+- Chapter 7, *Prefix caching* (Steps 18–19).
+- Chapter 8, *Continuous batching* (Steps 20–24).
+- **Corrected against the log before publishing:**
+  - the FBGEMM overflow arithmetic (unsigned 8-bit activations: 255 × 127 × 2);
+  - forward references to Step 16 (P-cores) and Step 32 (work stealing);
+  - where the benchmark warnings came from (Stage 6);
+  - a quoted question I had reworded, now as the log has it.
+- Render check: 8 of 8 chapters.
