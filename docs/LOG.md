@@ -289,3 +289,20 @@ The local tests missed it because their fixture users had `githubId` written dir
   - Chapters 10 and 11 now point to Chapters 13 and 14 for moving decode into Rust.
 - Render check: 17 of 17 chapters.
 - Left: Preface, Appendices A–D.
+
+**Batch 5 done (2026-12-14): front and back matter. The whole outline is now written.**
+- Preface: who it's for, what you build, how the book was written (from the build log, checked against it; built with
+  an AI assistant, which is said plainly), how to read it, conventions.
+- Appendix A, *Glossary*: generated from the engine's `docs/CONCEPTS.md` (136 terms, alphabetical, with the "big
+  picture" diagram). Stage and step references are mapped to chapters; one entry renamed ("The idea" → "Speculative
+  decoding").
+- Appendix B, *Every test*: 37 Python tests in 9 files and 12 Rust unit tests, each with its reference, threshold and
+  chapter; the testing principles; tests that caught real bugs; the site's own access test.
+  Corrected while writing: `test_fallback_without_int8` checks the W8A8 → W8A16 fallback for float32 models.
+- Appendix C, *Every experiment*: all 18 scripts in `experiments/`, with question, setup, headline result and
+  decision, plus the throwaway measurements that aren't in the repository.
+- Appendix D, *How we benchmark*: the machine, fixed workloads, noise sources, interleaving, median vs minimum vs
+  best, the cache trap, tokens per GHz, decision bars set in advance, comparing with llama.cpp, quality measures, a
+  checklist. Covers every earlier "see Appendix D" reference.
+- Checks: 22 of 22 chapters render; table column counts consistent in every chapter.
+- **Next (milestone 5):** daily updates as the engine moves on (Stage 9 onward).

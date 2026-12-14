@@ -1,0 +1,157 @@
+---
+title: Every test
+summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
+---
+
+Ember has **9 Python test files with 37 tests** and **12 Rust unit tests**. This appendix lists all of them: what
+each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
+how close "correct" has to be, and the chapters explain why.
+
+## B.1 How to run them
+
+```bash
+# Python suites (each file also runs on its own: python tests/test_x.py)
+python -m pytest tests/ -q
+
+# Rust unit tests
+cd rust && cargo test --release
+```
+
+Tests that need a model that isn't downloaded, the Rust module (`pip install ./rust`) or a CPU with AVX-VNNI **skip
+themselves** with a message rather than fail. Most run on SmolLM2-135M so they finish in seconds to a minute; a few
+use Qwen2.5-0.5B/1.5B or a GGUF file when present.
+
+## B.2 The principles
+
+Four ideas run through every test below.
+
+1. **Compare against a reference, not against expectations.** Hugging Face `transformers` for the model,
+   llama.cpp's own reader and decoders for GGUF, a scalar implementation for every SIMD kernel, the C++ kernel for the
+   Rust port.
+2. **Exact where the math is exact; distributions where it isn't.**
+   - Same operations in the same order → **bit-identical** (GGUF decoding, float16 conversion).
+   - Same math in a different order → **float tolerance** (1e-5 relative, say).
+   - Rounding inside (W8A8, W4A8) → compare **next-token distributions** (KL, top-1 agreement), because rounding is
+     discontinuous and a last-bit difference can flip it (Chapter 11).
+3. **Make sure the test can fail.** Several kernel tests were checked by planting a bug (a wrong lane order, a wrong
+   nibble) and confirming the test caught it (Chapters 14 and 15).
+4. **Losslessness is tested as equality.** Features that must not change the output (prefix caching, batching,
+   speculative decoding, the KV cache) must give *identical* greedy text or logits to within float precision, not
+   "similar".
+
+## B.3 The model against Hugging Face: `test_correctness.py`
+
+| Test | Checks | Threshold | Chapter |
+|---|---|---|---|
+| `test_logits_match_reference` | Ember's logits against Hugging Face on the same prompt, float32 | max \|diff\| < 1e-2, top-1 agreement 100% | 2 |
+| `test_kv_cache_matches_full_pass` | one pass over the prompt against two halves through the KV cache | max diff < 1e-3 | 2 |
+| `test_int8_close_to_float32` | int8 (W8A16) against float32 on 512 tokens of real text; decode path (via KV cache) against prefill path | top-1 ≥ 93%, KL < 0.01, decode-vs-prefill diff < 1e-2 | 6 |
+
+The int8 test uses 512 tokens, not a short prompt. On 12 tokens, a single near-tie flipping its top choice swung the
+percentage a lot, so the measurement was meaningless (Chapter 6).
+
+## B.4 Prefix caching: `test_prefix_cache.py`
+
+| Test | Checks | Chapter |
+|---|---|---|
+| `test_multi_turn_chat_matches_no_cache` | a multi-turn chat gives identical text with and without the cache, and reports the right number of cached tokens | 7 |
+| `test_logits_identical_with_reuse` | logits after reusing a cached prefix equal a fresh pass (< 1e-3) | 7 |
+| `test_branches_share_system_prompt_without_clobbering` | two conversations sharing a system prompt each reuse exactly the shared part, without overwriting each other | 7 |
+| `test_cancelled_generation_leaves_valid_entry` | a cancelled generation leaves a cache entry that is still valid to reuse | 7 |
+| `test_eviction_respects_budget` | the cache never exceeds its memory budget, and LRU eviction keeps 1–3 entries | 7 |
+
+## B.5 Continuous batching: `test_batching.py`
+
+| Test | Checks | Chapter |
+|---|---|---|
+| `test_batched_greedy_matches_sequential` | 4 requests run together give the same greedy text as each run alone, for float32 and int8, arriving together or staggered | 8 |
+| `test_more_requests_than_slots` | 4 requests with `max_batch=2` all finish and the engine ends idle | 8 |
+| `test_cancel_one_of_many` | cancelling one request mid-generation stops only that one | 8 |
+
+The batching test pins prompt processing to exact W8A16 math. With W8A8, a prompt alone runs in the Rust layers and in a
+mixed batch through PyTorch, and a last-bit difference can flip an int8 rounding (Chapter 11's batch-invariance
+lesson). This test is about the scheduler, so the math is kept exact.
+
+## B.6 Speculative decoding: `test_speculative_math.py` and `test_speculative.py`
+
+| Test | Checks | Chapter |
+|---|---|---|
+| `test_output_distribution_equals_target` | over many samples on small random distributions, the accept/reject rule's output frequencies equal the target's: error < 0.006 (~3× the sampling noise), acceptance rate within 0.01 of theory | 9 |
+| `test_point_mass_drafter_is_lossless` | the same for n-gram drafts, which have no distribution (a point mass on the guess): error < 0.006 | 9 |
+| `test_greedy_reduces_to_exact_match` | with greedy sampling, acceptance is exact token match, plus the bonus token when all are accepted | 9 |
+| `test_ngram_propose` | the n-gram drafter proposes what followed the last repeat, and nothing without one | 9 |
+| `test_expected_tokens` | the expected-tokens-per-round formula: 1 at α = 0, k + 1 at α = 1, 1.75 at α = 0.5, k = 2, and against simulation | 9 |
+| `test_acceptance_estimate_tracks_rate` | the running acceptance estimate follows a changing true rate | 9 |
+| `test_choose_k_follows_costs` | the adaptive policy guesses a lot on code-like text, nothing on chat-like text with a model drafter, and follows measured costs | 9 |
+| `test_greedy_is_lossless` (`test_speculative.py`) | greedy text with speculation equals greedy text without it, inside the real engine | 9 |
+| `test_max_tokens_and_stop_respected` | speculation never overshoots `max_tokens` or runs past a stop condition | 9 |
+
+## B.7 The Rust kernels: `test_rust_kernels.py`
+
+| Test | Checks | Threshold | Chapter |
+|---|---|---|---|
+| `test_decode_kernel_matches_cpp` | Rust int8 decode kernel against the C++ kernel (same math, different summation order) | relative < 1e-5 | 10 |
+| `test_w8a8_matches_simulation` | W8A8 kernel against a float simulation of "round activations to int8 per group, multiply by int8 weights" | relative < 1e-5 | 11 |
+| `test_int8linear_w8a8_path` | the `Int8Linear` layer's W8A8 path against the reference, and its small-batch path against the C++ op | allclose 1e-4 | 11 |
+| `test_model_w8a8_prefill` | W8A8 through the whole model, both PyTorch glue + Rust matmuls and whole Rust layers, each against exact W8A16 | KL < 0.05, top-1 > 90% | 11 |
+| `test_rust_decode_matches_pytorch` | decode steps through whole Rust layers against the PyTorch path (W8A16 is continuous, so this is tight) | relative < 1e-4, same top tokens | 13 |
+| `test_forward_layer_rejects_bad_shapes` | the Rust layer refuses wrong shapes with an error instead of reading out of bounds | — | 11 |
+| `test_fallback_without_int8` | asking for W8A8 prompts on a float32 model (no int8 weights) warns and uses W8A16 instead | — | 11 |
+
+## B.8 GGUF: `test_gguf.py`, `test_ggml_quants.py`, `test_gguf_model.py`
+
+| Test | Checks | Threshold | Chapter |
+|---|---|---|---|
+| `test_type_sizes_match_llama_cpp` | Ember's table of 15 formats: same block sizes, bytes per block and names as llama.cpp's | equal | 12 |
+| (per file) reader check | every metadata key and value, tensor name, shape, type, offset and **data byte** against llama.cpp's reader | equal | 12 |
+| `test_split_model_reads_like_one_file` | llama.cpp's own writer splits a tiny model into 3 parts; it must read back exactly like the unsplit file. Opening part 2, or a set with a part missing, gives a clear error | equal | 12 |
+| `test_formats_bit_exact` | Q8_0, Q4_0, Q4_1, Q5_0, Q4_K, Q5_K, Q6_K decoded from **random bytes** against llama.cpp's reference | bit-identical | 12 |
+| `test_float_formats` | F32, F16, BF16 | bit-identical | 12 |
+| `test_rust_unpacking_bit_exact` | Rust's unpacking against the Python decoder (= llama.cpp), on random blocks and every quantized tensor of real files | bit-identical | 13 |
+| `test_rust_quant_linear` | Rust 4-bit matmul against a float64 matmul of the unpacked weights | relative < 1e-5 | 13 |
+| `test_tokenizer_identical` | the tokenizer rebuilt from GGUF against Hugging Face's on real text, emoji, Japanese, code and special tokens; same chat template output | identical IDs | 12 |
+| `test_config_matches` | config from GGUF metadata against `config.json` | equal (floats within 1e-9) | 12 |
+| `test_packed_model_predicts_like_original` | the packed 4-bit model against the original float model on real text | KL < 0.3, top-1 > 75% (a wrong bit anywhere gives KL ≫ 1) | 13 |
+| `test_rust_layers_match_pytorch` | packed weights in whole Rust layers against the PyTorch path, prompt and decode | KL < 0.02, top-1 > 95% | 13 |
+
+The last threshold comes from the **nudge test** (Chapter 13): nudging the PyTorch path's own input by 1e-6 moves it by
+KL ~0.003–0.006, so the two paths can't be expected to agree more closely than that.
+
+## B.9 Rust unit tests (`cargo test`)
+
+| Test | File | Checks | Chapter |
+|---|---|---|---|
+| `simd_dot_matches_scalar_for_all_tail_lengths` | `kernels.rs` | the AVX2 dot product against scalar code for every leftover length after the 8-wide loop | 10 |
+| `linear_matches_naive` | `kernels.rs` | the int8 matmul against a naive triple loop | 10 |
+| `rejects_wrong_shapes` | `kernels.rs` | wrong shapes are refused | 10 |
+| `quantize_round_trip_error_is_within_half_a_step` | `w8a8.rs` | rounding to int8 and back is off by at most half a step | 11 |
+| `w8a8_matches_reference_for_all_block_shapes` | `w8a8.rs` | the tiled W8A8 kernel against a reference for every edge-block shape | 11 |
+| `attention_matches_reference` | `layer.rs` | Rust attention against a reference, including start > 0 and the 1- and 3-row decode paths | 11, 13 |
+| `f16_conversion_is_exact_for_every_bit_pattern` | `kquants.rs` | float16 → float32 for all 65,536 bit patterns | 13 |
+| `q8_kernel_matches_its_definition` | `kquants.rs` | the W4A8 kernels (Q8_0, Q4_K, Q6_K; 1–9 input rows) compute exactly Σ w·x̂ | 13, 14 |
+| `linear_matches_dequantize_then_matmul` | `kquants.rs` | the float 4-bit kernel against unpack-then-matmul | 13 |
+| `every_task_runs_exactly_once` | `spin.rs` | the spinning pool runs every task exactly once, over 50 rounds of 7 job sizes (0 to 1,000 tasks) | 14 |
+| `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
+| `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
+
+## B.10 Tests that caught real bugs
+
+Most tests passed the first time. The ones that didn't are the reason the principles above exist:
+
+- **The 4-bit offset term** (Chapter 13): perplexity +1.3% instead of +0.1% led to the inconsistent-rounding bug. The
+  kernel test was then tightened to require exactly Σ w·x̂, so it can't come back.
+- **Batch invariance** (Chapter 11): W8A8 text changed depending on what else was in the batch. That led to the
+  batching test pinning W8A16.
+- **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
+  made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
+
+## B.11 This book's own site
+
+The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
+without an allowed GitHub account can read anything:
+
+- no cookie → redirected to sign-in;
+- a forged cookie shows no chapter text;
+- a signed-in stranger is refused;
+- a stranger whose profile claims the owner's GitHub id is refused;
+- the owner can read every written chapter, with no KaTeX errors, and reading progress saves and resumes.
