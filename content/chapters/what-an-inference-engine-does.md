@@ -213,7 +213,10 @@ taken under), and doesn't hide the dead ends.
   and then beating llama.cpp, and shipping it in Docker.
 - **Part V: Serving many users.** Several users in one pass over the weights, a paged KV cache, and a prefix cache of
   blocks shared by everyone.
-- **Part VI: Where Ember goes next.** GPUs, models that sleep and wake in milliseconds, several models sharing one GPU.
+- **Part VI: Onto the GPU.** The engine on a rented GPU as a reference, and a first GPU kernel of our own: attention
+  for every user at once.
+- **Part VII: Where Ember goes next.** The rest of the GPU work, models that sleep and wake in milliseconds, several
+  models sharing one GPU.
 
 ## Summary
 

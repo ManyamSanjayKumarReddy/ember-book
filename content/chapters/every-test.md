@@ -3,7 +3,7 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **10 Python test files with 45 tests** and **15 Rust unit tests**. This appendix lists all of them: what
+Ember has **11 Python test files with 53 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
@@ -20,6 +20,10 @@ cd rust && cargo test --release
 Tests that need a model that isn't downloaded, the Rust module (`pip install ./rust`) or a CPU with AVX-VNNI **skip
 themselves** with a message rather than fail. Most run on SmolLM2-135M so they finish in seconds to a minute; a few
 use Qwen2.5-0.5B/1.5B or a GGUF file when present.
+
+GPU tests (Chapter 18) run on a rented GPU with `modal run gpu/modal_app.py::tests` (unit tests only, ~15 s) or
+`::check` (the model checks too, ~2.5 min). Without a GPU, `test_gpu_attention.py` runs the same kernel in Triton's
+interpreter on the CPU, except for bf16, which the interpreter gets wrong.
 
 ## B.2 The principles
 
@@ -133,7 +137,30 @@ KL ~0.003–0.006, so the two paths can't be expected to agree more closely than
 | `test_tiny_pool_admission` | a 9-block pool and 4 requests of ≤ 4 blocks: at most 2 run at once, all give the same text as alone, all blocks free after | 17 |
 | `test_oversized_request_refused` | a request bigger than the whole pool is refused at submit with a message naming `--kv-cache-mb` | 17 |
 
-## B.10 Rust unit tests (`cargo test`)
+## B.10 The GPU attention kernel: `test_gpu_attention.py`
+
+The kernel (`engine/gpu_attention.py`) and PyTorch's float32 version are both measured against the **exact** answer:
+the same inputs in float64. One head's queries are scaled ×8 to mimic Qwen2.5's large attention scores, and each
+user's blocks are scattered at random through the pool.
+
+| Test | Checks | Threshold | Chapter |
+|---|---|---|---|
+| `test_error_grows_with_score_size` | 1,000 + 3 + 257 positions with the big head at ×1 and ×4 | float32: 2e-6 × score scale | 18 |
+| `test_lengths_float32` | lengths 1, 15, 16, 17, 100 (around the 16-position block edge), 12/2 heads | as above (×8: 1.6e-5) | 18 |
+| `test_long_and_mixed_float32` | 1,000, 3 and 257 positions in one batch | as above | 18 |
+| `test_other_head_counts` | 14/2 heads (G = 7, padded to 16) and 16/16 (no GQA) | as above | 18 |
+| `test_float16` | the 16-bit branch (16-bit products, float32 softmax), 1–1,000 positions | 1e-2 | 18 |
+| `test_bfloat16` | the same in bf16, **GPU only** (Triton's interpreter computes bf16 `tl.dot` wrongly) | 1e-2 (measured 7.8e-3: one bf16 step) | 18 |
+| `test_rejects_bad_input` | 64-bit tables or lengths, mismatched head size: refused | | 18 |
+| `test_model_decode_matches_reference_path` | in the model (SmolLM2-135M), 3 users × 12 decode steps across block edges, kernel vs the per-user PyTorch path | logits < 1e-3, same tokens (measured 2.5e-5) | 18 |
+
+The float32 threshold records a finding. On the GPU the kernel's error grows with the size of the scores (7e-7, 4.7e-6
+and 1.1e-5 at ×1, ×4 and ×8): rounding in long sums, not a bug. Two earlier, fixed thresholds missed (Chapter 18,
+§18.7).
+
+The model-level GPU checks live in `gpu/check_reference.py` (Appendix C).
+
+## B.11 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -153,7 +180,7 @@ KL ~0.003–0.006, so the two paths can't be expected to agree more closely than
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.11 Tests that caught real bugs
+## B.12 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -165,10 +192,14 @@ Most tests passed the first time. The ones that didn't are the reason the princi
   `tensor.numpy()` is a new array object over the same memory, so numpy's borrow check didn't notice. The binding now
   compares memory ranges. (Two more problems in the same chapter, a finished request keeping its blocks and a possible
   hang, were found by reading the code, not by a test.)
+- **A missing `.device`** (Chapter 18): the CPU tests, run before any GPU time was paid for, found that the model
+  asked its embedding for its device, which the int8 and GGUF embeddings don't have.
+- **bf16 attention scores** (Chapter 18): the GPU check's bf16 bar (KL < 1e-2) failed at 0.23. Qwen2.5's scores reach
+  1,676, where bf16 rounds by up to ±4; they are now kept in float32.
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.12 This book's own site
+## B.13 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:
@@ -178,3 +209,7 @@ without an allowed GitHub account can read anything:
 - a signed-in stranger is refused;
 - a stranger whose profile claims the owner's GitHub id is refused;
 - the owner can read every written chapter, with no KaTeX errors, and reading progress saves and resumes.
+
+Chapters are converted from Markdown to HTML when the site is built (`scripts/render-chapters.mjs`), not when a
+reader opens them. Rendering on request made the first chapter opened on a fresh server instance wait ~3.3 s for the
+code highlighter to start. So the access test also confirms that every chapter's pre-rendered file exists and renders.

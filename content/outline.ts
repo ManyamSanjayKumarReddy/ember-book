@@ -63,8 +63,18 @@ export const OUTLINE: OutlinePart[] = [
     ],
   },
   {
-    title: "Part VI: Where Ember goes next",
-    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "18" }],
+    title: "Part VI: Onto the GPU",
+    chapters: [
+      {
+        slug: "onto-the-gpu",
+        title: "Onto the GPU: a reference path and one attention kernel for all users",
+        label: "18",
+      },
+    ],
+  },
+  {
+    title: "Part VII: Where Ember goes next",
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "19" }],
   },
   {
     title: "Appendices",

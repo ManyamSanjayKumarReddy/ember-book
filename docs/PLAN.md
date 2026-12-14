@@ -1,7 +1,7 @@
 # The Ember book: plan
 
 **What:** a complete book, *Building an LLM Inference Engine from Scratch*. It tells the whole story of building
-Ember (repo `inference-engine`) chapter by chapter, with every decision, test, experiment, result and concept. It is
+Ember (repo `ember`, called `inference-engine` until 2026-12-14) chapter by chapter, with every decision, test, experiment, result and concept. It is
 read on a private website modelled on Manning's liveBook. It is for the author first, then colleagues.
 
 **Decided (2026-12-13):**

@@ -342,7 +342,8 @@ For small models on one machine this is modest. With many users, long contexts a
 largest thing in memory: a 7B model with a 32k context needs gigabytes per conversation. That is why Part III spends
 two chapters on managing the cache (sharing it between requests with the same prefix in Chapter 7, packing many
 users' caches into one batch in Chapter 8), and why Ember's plan for GPUs keeps sleeping conversations' caches in CPU
-RAM (Chapter 18). Chapter 17 then splits the cache into blocks that users can share.
+RAM (Chapter 19). Chapter 17 then splits the cache into blocks that users can share, and Chapter 18 reads those
+blocks from a GPU kernel.
 
 The cache starts small and grows when needed. Growing to at least double the old size means a long conversation
 pays for a few copies, not one per token:

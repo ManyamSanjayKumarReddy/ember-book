@@ -34,6 +34,8 @@ You don't need a GPU: everything here runs on an ordinary x86 laptop.
 - A Docker image that runs it anywhere with one command (Chapter 16).
 - Many users at once: all of them in one pass over the weights, a paged KV cache, and a prefix cache of shared blocks
   (Chapter 17).
+- The first steps on a rented GPU: the engine on CUDA as a reference, and one attention kernel for all users
+  (Chapter 18).
 
 ## How this book was written
 
@@ -79,6 +81,7 @@ Every chapter has the same shape:
 
 ## A living book
 
-The book is updated as the project continues. Part V is the first part written this way, as the work happened. Part VI
-describes what comes next (GPUs, models that sleep and wake without losing their conversations, several models on one
-GPU), and its chapters will be written the same way, step by step.
+The book is updated as the project continues. Parts V and VI are written this way, as the work happened: Part VI
+on the day the first GPU kernel ran. Part VII describes what comes next (the rest of the GPU work, models that sleep
+and wake without losing their conversations, several models on one GPU), and its chapters will be written the same
+way, step by step.

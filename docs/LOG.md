@@ -417,3 +417,54 @@ The local tests missed it because their fixture users had `githubId` written dir
   - `test:access` all passed, including all 23 chapters rendering. It ran on port 3100, because port 3000 was in use
     by another project, which was left alone;
   - table column counts consistent in every chapter.
+
+## 2026-12-14: Daily update 2: the first GPU steps (engine Steps 55–56) and the repo rename
+
+**Plan:**
+- **New Chapter 18, "Onto the GPU: a reference path and one attention kernel for all users"**, in a new Part VI,
+  *Onto the GPU*. Sources: the engine's BUILD_LOG ("Stage 9, GPU part", Steps 55–56), CONCEPTS.md (GPU terms), the
+  code at `8d6d63d` and `gpu/results/step55_*.json`, `step56_*.json`. Covers renting an L4 on Modal with a $20 cap,
+  paying only while code runs and storing nothing between sessions, the PyTorch-on-CUDA reference path, the bf16
+  attention-score bug, the Triton kernel and how it was debugged without a GPU, the float32 bar missed twice and
+  why, and the speed results. Every number checked against BUILD_LOG.
+- **The vision chapter becomes Chapter 19** in Part VII, *Where Ember goes next*: headings 18.x → 19.x, references
+  to it in Chapters 2, 8, 16, 17 and the glossary → 19; status: GPU part started, reference path built, F7 partly
+  built (one kernel for all users; the split over positions still to do).
+- **Chapter 1 and the Preface:** parts list.
+- **Appendix A:** the 11 new GPU terms from CONCEPTS.md, inserted alphabetically.
+- **Appendix B:** new section for `test_gpu_attention.py` (runs on the GPU and in Triton's interpreter); counts;
+  the two bugs caught (missing `.device` on quantized embeddings; bf16 attention scores).
+- **Appendix C:** `gpu/check_reference.py` and the kernel-alone timing.
+- **Repo rename:** the engine repo is now `ember` on GitHub (README link and PLAN.md updated).
+- **Checks:** `npm run build`, lint, `test:access` on port 3100, then commit, push and `vercel deploy --prod`.
+- **Added (user: chapters feel slow to open, "will it be fast if we release it publicly?"). Measured first:**
+  - the Markdown → HTML pipeline (`scripts`-style timing of the same plugins as `lib/book.ts`): the **first chapter
+    rendered in a fresh process takes 3.3 s** (Shiki loading its engine, grammars and themes); after that every
+    chapter takes 15–45 ms. HTML is only 20–120 KB per chapter, so the amount of text is not the problem.
+  - `getChapter` caches with `"use cache"`, but that cache is per server instance; on Vercel Hobby idle instances
+    are stopped, so the first click after a pause pays a cold start plus those 3.3 s.
+  - live site from here (signed out): 0.1–0.7 s to first byte for the sign-in page and the redirect, so the network
+    and the region (sin1, next to Neon) are fine.
+  - **Fix:** render every chapter at build time (`scripts/render-chapters.mjs`, run by `prebuild`/`predev`) into
+    `content/.rendered/<slug>.json`; `getChapter` only reads that file. No Shiki, KaTeX or unified at request time.
+
+**Done:**
+- **Chapter 18** (`onto-the-gpu.md`, new Part VI *Onto the GPU*), 9 sections plus summary: renting with a cap and
+  storing nothing between sessions (with the earlier storage lesson); the reference path; the bf16 bug (scores of
+  1,676); launch-bound speed; the Triton kernel's design; debugging in the interpreter and its two limits; the float32
+  bar missed twice and the score-scale finding; results; what's next. Numbers checked against BUILD_LOG Steps 55–56
+  and the two results files.
+- **Vision → Chapter 19** (Part VII): headings 19.x; "Chapters 1–18"; two rows in "Built"; GPU plan rows (CUDA graphs
+  with the 26 tok/s measurement, decode attention partly built, paged KV on the GPU); stage plan and summary.
+  References in Chapters 2, 8, 16, 17 and the glossary updated; Chapter 17's "Next" points to 18.
+- **Chapter 1, Preface:** parts list and "what you build".
+- **Appendix A:** 154 terms (+11 GPU terms, inserted alphabetically from CONCEPTS.md); old vision references → 19.
+- **Appendix B:** 11 files / 53 Python tests; new B.10 (`test_gpu_attention.py`); two bugs added to "caught real bugs";
+  how GPU tests run; the build-time rendering note in B.13.
+- **Appendix C:** new C.5 (`gpu/check_reference.py`); three throwaway measurements (bf16 diagnosis, kernel error vs
+  score scale, this site's render timing).
+- **Speed fix:** `scripts/render-chapters.mjs` (prebuild/predev) → `content/.rendered/*.json` (git-ignored, rebuilt
+  on every build); `lib/book.ts` reads them. Local production server, first chapter after start: **252 ms** (was
+  3.3 s for the render alone), then 24–55 ms.
+- **Checks:** build and lint clean; `test:access` all passed on port 3100, all 24 chapters rendering; highlighting
+  and KaTeX present in the pre-rendered HTML.

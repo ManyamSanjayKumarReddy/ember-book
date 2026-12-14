@@ -3,23 +3,13 @@ import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import matter from "gray-matter";
-import type { Element, Root } from "hast";
-import { toString } from "hast-util-to-string";
 import { cacheLife } from "next/cache";
-import rehypeKatex from "rehype-katex";
-import rehypeShiki from "@shikijs/rehype";
-import rehypeSlug from "rehype-slug";
-import rehypeStringify from "rehype-stringify";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkParse from "remark-parse";
-import remarkRehype from "remark-rehype";
-import { unified } from "unified";
 
 import { OUTLINE, type OutlineChapter } from "@/content/outline";
 
 const CHAPTER_DIR = path.join(process.cwd(), "content", "chapters");
+// Chapters rendered to HTML at build time by scripts/render-chapters.mjs (prebuild / predev).
+const RENDERED_DIR = path.join(process.cwd(), "content", ".rendered");
 
 export type Heading = { depth: 2 | 3; id: string; text: string };
 export type Section = { id: string; title: string; text: string };
@@ -44,26 +34,8 @@ export async function getToc(): Promise<TocEntry[]> {
   );
 }
 
-/** Collects h2/h3 headings (after rehype-slug gave them ids) and the plain text of each section, for search. */
-function collect(headings: Heading[], sections: Section[]) {
-  return () => (tree: Root) => {
-    let current: Section = { id: "", title: "", text: "" };
-    sections.push(current);
-    for (const node of tree.children) {
-      if (node.type === "element" && (node.tagName === "h2" || node.tagName === "h3")) {
-        const id = String((node as Element).properties?.id ?? "");
-        const text = toString(node);
-        headings.push({ depth: node.tagName === "h2" ? 2 : 3, id, text });
-        current = { id, title: text, text: "" };
-        sections.push(current);
-      } else if (node.type === "element") {
-        current.text += " " + toString(node);
-      }
-    }
-  };
-}
-
-/** One chapter, rendered to HTML. Rendered once per deployment (the text only changes when we redeploy). */
+/** One chapter as HTML. Rendered once at build time (scripts/render-chapters.mjs): the server only reads a JSON
+ * file, so no Markdown, KaTeX or Shiki work happens when a reader opens a chapter, even on a fresh instance. */
 export async function getChapter(slug: string): Promise<Chapter | null> {
   "use cache";
   cacheLife("max");
@@ -71,36 +43,12 @@ export async function getChapter(slug: string): Promise<Chapter | null> {
   const entry = toc.find((c) => c.slug === slug);
   if (!entry?.written) return null;
 
-  const source = await fs.readFile(path.join(CHAPTER_DIR, `${slug}.md`), "utf8");
-  const { content, data } = matter(source);
-  const headings: Heading[] = [];
-  const sections: Section[] = [];
-
-  const file = await unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkMath)
-    .use(remarkRehype)
-    .use(rehypeSlug)
-    .use(collect(headings, sections))
-    .use(rehypeKatex)
-    .use(rehypeShiki, {
-      themes: { light: "github-light", dark: "github-dark" },
-      defaultColor: false,
-      fallbackLanguage: "text",
-    })
-    .use(rehypeStringify)
-    .process(content);
-
-  return {
-    ...entry,
-    title: String(data.title ?? entry.title),
-    summary: String(data.summary ?? ""),
-    html: String(file),
-    headings,
-    sections: sections.filter((s) => s.text.trim() || s.title),
-    words: content.split(/\s+/).filter(Boolean).length,
-  };
+  const file = path.join(RENDERED_DIR, `${slug}.json`);
+  const raw = await fs.readFile(file, "utf8").catch(() => {
+    throw new Error(`${file} is missing: run "node scripts/render-chapters.mjs" (npm runs it before dev and build)`);
+  });
+  const r = JSON.parse(raw) as Omit<Chapter, keyof TocEntry> & { title: string | null };
+  return { ...entry, ...r, title: r.title ?? entry.title };
 }
 
 /** The chapters before and after `slug` that have been written. */

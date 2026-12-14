@@ -1,6 +1,6 @@
 # Ember: the book
 
-*Building an LLM Inference Engine from Scratch*: the story of building [Ember](https://github.com/ManyamSanjayKumarReddy/inference-engine),
+*Building an LLM Inference Engine from Scratch*: the story of building [Ember](https://github.com/ManyamSanjayKumarReddy/ember),
 chapter by chapter, read on a private website. Plan: [docs/PLAN.md](docs/PLAN.md) · work log: [docs/LOG.md](docs/LOG.md).
 
 ## Layout

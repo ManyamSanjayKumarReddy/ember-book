@@ -5,7 +5,7 @@ summary: Every experiment script in Ember's repository - the question it asked, 
 
 An **experiment** here is a script in `experiments/` that answers one question with a measurement. Tests (Appendix B)
 check that something is correct. Experiments decide what to build next. This appendix lists all 19 scripts in the
-order they were run, with the question, the setup, the headline result and the decision it led to. The chapters have
+order they were run, plus the GPU check script in `gpu/` (Part VI), with the question, the setup, the headline result and the decision it led to. The chapters have
 the full tables.
 
 A few measurements were made with short throwaway scripts that aren't in the repository. They're listed at the end.
@@ -216,7 +216,32 @@ A few measurements were made with short throwaway scripts that aren't in the rep
   the per-layer Python path. All layers now run in Rust for several users. The real measurement, with a bar of at
   least 1.6× total at 2 users, is still to come.
 
-## C.5 Throwaway measurements (not in the repository)
+## C.5 Part VI: onto the GPU
+
+### `gpu/check_reference.py`: does the engine compute the same on a GPU, and how fast? (Chapter 18)
+
+- **Setup:** runs on a rented NVIDIA L4 through `gpu/modal_app.py` (`modal run gpu/modal_app.py::check`), or locally
+  on the CPU to test the script itself for free. Qwen2.5-1.5B-Instruct, a 75-token chat prompt; the reference is our
+  CPU float32 model in the same container, and Hugging Face's own bf16 on the GPU is the yardstick for bf16. It
+  checks greedy text (32 tokens), a batch of 4 against each alone, a shared 40-position start (copy-on-write), the
+  attention kernel against the per-user path (4 users × 12 steps), and times decode for 1, 4 and 16 users (128-token
+  prompt, 64 steps, best of 3) with the kernel on and off, and the kernel alone.
+  Results are saved as `gpu/results/step55_*.json` and `step56_*.json`.
+- **Results:**
+  - GPU float32: KL 2e-10, same text.
+  - bf16 at first KL 0.23 (scores of 1,676 rounded in bf16); after keeping scores in float32, KL 5.1e-3 and 97.3%
+    top-1, the same as Hugging Face's bf16 (4.5e-3, 97.3%).
+  - Kernel against the per-user path: float32 KL 3e-12; bf16 KL 3.4e-4.
+  - Decode, 1 / 4 / 16 users: per-user path 25.7 / 47.1 / 62.1 tok/s; **kernel 33.1 / 126.8 / 463.9**.
+  - Kernel alone: 243–256 GB/s with 16–64 users × 1,024 positions; 15–20 GB/s for one user (2 of 58 SMs busy).
+- **Decision:**
+  - scores in float32 for every dtype;
+  - the kernel is on by default for decode on CUDA;
+  - next: CUDA graphs (one user is launch-bound at a third of the ~97 tok/s ceiling), then the split over positions
+    for long single conversations.
+- **Cost:** ~2–2.5 minutes of L4 time per run, about $0.04.
+
+## C.6 Throwaway measurements (not in the repository)
 
 These were short scripts in a scratch folder, run once for a specific question. Their results are in the build log
 and the chapters:
@@ -231,4 +256,7 @@ and the chapters:
 | `docker_ab.py` | does the portable Docker build cost speed? | 84.3 / 17.5 tok/s against 85.4 / 17.2 native: no | 16 |
 | group-size switch | how coarse can input scales be? | group 128: +0.38%; group 256: +1.07% | 13 |
 | group-128 kernel A/B | is the group-128 prompt kernel worth +0.44% perplexity? | 1.11–1.17×, under the 1.3× bar: dropped | 13 |
+| bf16 diagnosis on Qwen2.5-0.5B (CPU) | why is bf16 50× worse than Hugging Face's? | scores up to 1,676; float32 scores: KL 0.017 → 0.007 (HF 0.004) | 18 |
+| float32 kernel error vs score scale (GPU) | is the kernel's 1.1e-5 a bug? | 7e-7 / 4.7e-6 / 1.1e-5 at ×1 / ×4 / ×8; exact exp changed nothing: rounding, not a bug | 18 |
+| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.13 (the site) |
 | `OMP_WAIT_POLICY=PASSIVE` | are PyTorch's spinning threads stealing cores? | 4-bit PyTorch path 269 → 125 ms, but int8 110 → 173 ms: not a default | 13 |

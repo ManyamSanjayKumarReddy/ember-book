@@ -176,6 +176,15 @@ changes), so we repeat runs and take the median or the minimum.
 
 *Chapter 5.*
 
+### bf16 and fp16
+
+16-bit floating-point formats. fp16 has more digits (10-bit mantissa) but a small range (max ~65,504); bf16 keeps
+float32's range (8-bit exponent) with fewer digits (7-bit mantissa). Models are trained in bf16, so it is the safe
+choice. GPUs multiply 16-bit floats on special units (*tensor cores*) many times faster than float32, and the
+weights take half the memory, so decode reads half the bytes.
+
+*Chapter 18.*
+
 ### Binary parsing, little-endian
 
 Reading a file as raw bytes: "the next 4 bytes are an unsigned 32-bit integer", "then 8 bytes of length,
@@ -320,6 +329,16 @@ A GPU feature that records a sequence of kernel launches once and replays it wit
 hundreds of small kernels; launching each separately costs a few microseconds of CPU time, which adds up to a large
 share of a fast decode step.
 
+*Chapters 18, 19.*
+
+### CUDA, kernel, launch
+
+CUDA is NVIDIA's platform for running code on its GPUs. A *kernel* is one function that runs on the GPU, executed by
+thousands of threads at once, each on a different piece of the data (one output element, one row, ...). The CPU
+*launches* a kernel: it sends the GPU a command saying which function to run on how many threads. A launch costs
+roughly 5–10 µs of CPU time and does not wait for the kernel to finish. A decode step of a 28-layer model run op by op
+in PyTorch is ~300–400 launches.
+
 *Chapter 18.*
 
 ### Dequantization
@@ -358,7 +377,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 18.*
+*Chapter 19.*
 
 ### Draft cost and fixed per-step costs
 
@@ -396,7 +415,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 18.*
+*Chapter 19.*
 
 ### Expected tokens per round
 
@@ -460,6 +479,14 @@ tensor starting at a multiple of the **alignment** (32 bytes by default).
 
 *Chapters 12–16.*
 
+### GPU memory bandwidth
+
+How fast the GPU reads its own memory. The L4 has 24 GB of GDDR6 at ~300 GB/s, about 15× this laptop's RAM (~20
+GB/s); an A100 has HBM at ~1.5–2 TB/s. Decode reads every weight once per step, so the same rule as on the CPU gives
+the best possible speed: a 1.5B model in bf16 (3.1 GB) on an L4 can do at most ~300 / 3.1 ≈ 97 tokens/s for one user.
+
+*Chapter 18.*
+
 ### Grouped-query attention, data reuse in attention
 
 With grouped-query attention, several query heads share one key/value head. Computing all of them together
@@ -483,12 +510,21 @@ sum is called the **residual stream**.
 
 *Chapters 2–4.*
 
+### Host and device; synchronize
+
+The *host* is the CPU with its RAM; the *device* is the GPU with its memory. Data must be copied from host to device
+before the GPU can use it (over PCIe). Kernel launches are *asynchronous*: the host queues them and continues. So
+to time GPU work, call `torch.cuda.synchronize()` (wait until the queue is empty) before reading the clock;
+otherwise you measure only how fast the CPU queued the work.
+
+*Chapter 18.*
+
 ### Hot swap / model pool
 
 One server holds several models; the GPU keeps the ones in use, and the rest wait in RAM, each moved in when a
 request for it arrives and the least recently used moved out when memory is short.
 
-*Chapter 18.*
+*Chapter 19.*
 
 ### Hybrid CPU, static vs dynamic scheduling
 
@@ -577,6 +613,15 @@ Because each request has its own KV cache, RAM use grows with the number of user
 their contexts (Qwen-1.5B: ~57 KB/token, so 4 users × 4096 tokens ≈ 940 MB). This also limits batch size.
 
 *Chapter 8.*
+
+### Launch-bound
+
+A GPU program is launch-bound when the GPU finishes each small kernel faster than the CPU can launch the next one,
+so it sits idle between kernels. Decode with one user is often launch-bound in plain PyTorch: hundreds of tiny
+kernels per token. The fixes are fewer, bigger kernels (*fusion*) and *CUDA graphs* (record the launches once,
+replay them with one call).
+
+*Chapter 18.*
 
 ### Logits, softmax, probabilities
 
@@ -689,6 +734,15 @@ fast bfloat16 math (Chapter 5).
 
 *Chapters 2–4.*
 
+### Online softmax
+
+Softmax needs the maximum score (for stability) and the sum of exponentials before any output can be computed,
+which seems to need two passes over all scores. The online form keeps a running maximum m, running sum l and running
+output o; when a new block of scores raises the maximum to m', the old l and o are rescaled by e^(m − m'). One pass,
+and the scores are never stored. This is the core of FlashAttention and of decode-attention kernels.
+
+*Chapter 18.*
+
 ### Paged KV cache (PagedAttention)
 
 Storing the KV cache in small fixed-size pages (e.g. 16 tokens each) handed out as a conversation grows, instead of
@@ -697,7 +751,7 @@ and pages can be shared (prefix caching), moved, or copied individually (only us
 Ember's version: one pool `[blocks, layers, 16, kv_heads, head_dim]`; each request keeps a *block table*, and position
 p lives in block `table[p // 16]`, slot `p % 16`. A plain cache is the special case of one big block.
 
-*Chapters 8, 17, 18.*
+*Chapters 8, 17, 18, 19.*
 
 ### PCIe and pinned memory
 
@@ -706,7 +760,7 @@ Copying a 4.7 GB model therefore takes ~0.2 s. *Pinned* (page-locked) RAM is mem
 swap out, so the GPU can read it directly at full speed. Ordinary RAM must first be copied into a pinned staging
 buffer, which makes the copy 2–3× slower.
 
-*Chapter 18.*
+*Chapter 19.*
 
 ### P-cores and E-cores (hybrid CPU)
 
@@ -737,7 +791,7 @@ change: int8 moved it by only +0.08%.
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
 
-*Chapter 18.*
+*Chapter 19.*
 
 ### Prefill vs decode
 
@@ -828,6 +882,14 @@ input and check that the numbers match to ~0.00003. A hand-written model can be 
 produce plausible text, so this check comes first.
 
 *Chapters 2–4.*
+
+### Reference path
+
+A simple, obviously-correct way to compute the same result as an optimized one, used to test it. On the CPU the
+reference was PyTorch float32 (Chapter 2) checked against Hugging Face; on the GPU it is the same Python model with
+PyTorch's own CUDA kernels. Our own GPU kernels are then checked against it.
+
+*Chapter 18.*
 
 ### Register tile / micro-kernel
 
@@ -944,6 +1006,15 @@ request can see another's tokens. The batching test proves it: batched and one-a
 
 *Chapter 8.*
 
+### Serverless GPU (Modal): image, volume, cold start
+
+Modal runs a Python function in a container on a rented GPU only while the function runs, billed per second. The
+*image* is the container's software (Python packages, our code), built once and cached. A *volume* is storage that
+survives between runs (here: model files), billed per GB per month. A *cold start* is the delay to start a
+container, load the image and the model before the first useful work.
+
+*Chapter 18.*
+
 ### SIMD, AVX2, FMA, registers
 
 **SIMD** ("single instruction, multiple data") means one CPU instruction works on several numbers at
@@ -959,6 +1030,15 @@ Moving an idle model's weights off the GPU into RAM (sleep) and back when it is 
 keeps running. vLLM's sleep mode is opt-in and drops the KV cache. In Ember it is on by default (the user can switch
 it off) and keeps the used KV pages in CPU RAM while the model sleeps; each conversation's pages go back to the GPU only
 when that conversation continues (KV-preserving sleep).
+
+*Chapter 19.*
+
+### SM, warp, thread block
+
+A GPU is built from *streaming multiprocessors* (SMs): the L4 has 58, an A100 108, an H100 132. Each SM runs many
+threads, in groups of 32 called *warps* that execute the same instruction at the same time on different data (like a
+very wide SIMD register). A kernel's threads are split into *thread blocks*; each block runs on one SM and its
+threads can share that SM's fast on-chip memory (*shared memory*).
 
 *Chapter 18.*
 
@@ -1020,6 +1100,15 @@ part says which part it is (`split.no`, `split.count`). You open part 1; the rea
 (Chapter 12).
 
 *Chapters 12–16.*
+
+### Split-K / FlashDecoding
+
+In decode, each user has one query, so a kernel with one program per (user, head) has few programs: with one user and
+2 KV heads, 2 of the L4's 58 SMs do the attention. FlashDecoding splits each user's positions into slices handled by
+separate programs, each producing a partial (m, l, o), and a second small kernel combines them with the online-softmax
+rescaling. Worth it for long contexts.
+
+*Chapter 18.*
 
 ### SSE (Server-Sent Events)
 
@@ -1124,12 +1213,22 @@ this token on its own).
 
 *Chapters 2–4.*
 
+### Triton: program, grid, block
+
+Triton is a language (embedded in Python) for writing GPU kernels. Instead of writing what each of thousands of
+threads does (CUDA), you write what one *program* does with whole blocks of data (`tl.load` a [16, 128] tile, multiply,
+`tl.sum`), and Triton maps it onto threads. The *grid* is how many programs run, e.g. one per (user, KV head).
+`tl.constexpr` sizes are fixed when the kernel is compiled and must be powers of two. `TRITON_INTERPRET=1` runs a
+kernel on the CPU with numpy, slowly but exactly, which is how Chapter 18 was debugged without a GPU.
+
+*Chapter 18.*
+
 ### TTFT (time to first token)
 
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 18.*
+*Chapter 19.*
 
 ### unsafe
 
@@ -1151,7 +1250,7 @@ rate** is the fraction of guessed tokens the target agrees with. It decides the 
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 18.*
+*Chapter 19.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1183,7 +1282,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 18.*
+*Chapter 19.*
 
 ### Work stealing
 
