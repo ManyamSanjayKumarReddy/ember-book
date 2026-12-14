@@ -175,3 +175,30 @@ chapters, table of contents, reader layout, one sample chapter).
 - **Public files:** none of the 8 public JS files served with the sign-in page contains chapter text.
 - **Search engines:** pages carry `noindex, nofollow`.
 - **Still to do:** the author signs in on the live site.
+
+## 2026-12-14: Fix: signed-in owner sent back to /sign-in on the live site
+
+**Problem:** the author signed in with GitHub on the live site and landed on `/sign-in` again.
+
+**Diagnosis:** the GitHub sign-in itself worked. Neon has the user, a `github` account row with
+`accountId = 94047241` and a live session. But `user.githubId` is `null`: the extra fields returned by
+`mapProfileToUser` were not stored. `lib/access.ts` checked `user.githubId`, so it found no id and refused.
+The local tests missed it because their fixture users had `githubId` written directly, not set by a real sign-in.
+
+**Fix plan:**
+- The gate checks the session user's `github` **account row** instead. Its `accountId` is GitHub's verified numeric
+  id, set by Better Auth itself from the raw profile, not by our mapping.
+- Drop `mapProfileToUser` and the two extra user fields.
+- The test fixtures create the account row the way a real sign-in does, and stop writing `githubId`.
+- Add a fixture case: a user whose `githubId` says the allowed id but whose GitHub account is someone else's. It must
+  be refused.
+
+**Done:**
+- `lib/access.ts` now reads the GitHub id from the `account` row.
+- `mapProfileToUser` and the extra user fields are gone. The old `githubId`/`githubLogin` columns stay in the tables,
+  unused.
+- **Local:** `npm run test:access` 27 of 27 pass, including "stranger claiming the owner's id": the user row says
+  94047241 but the GitHub account is someone else's, and the gate refuses it.
+- **Live:** redeployed; the public-only checks pass (9 of 9).
+- **Still to do:** the author's existing session on the live site should now open the book. No need to sign in again,
+  since the session row is valid.

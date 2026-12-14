@@ -11,8 +11,9 @@ import { db } from "@/lib/db";
  * The allowlist is checked twice:
  *  1. here, when someone signs in (validateUserInfo): a GitHub account not on the list never gets a user row or a
  *     session, it is sent back to /sign-in with an error;
- *  2. in lib/access.ts, on every request that shows book content, against the githubId stored on the user. So
- *     removing an id from the list locks that reader out at once, even with a live session.
+ *  2. in lib/access.ts, on every request that shows book content, against the GitHub id on the user's `github`
+ *     account row (`accountId`, which Better Auth takes from GitHub's own profile). So removing an id from the list
+ *     locks that reader out at once, even with a live session.
  */
 export const auth = betterAuth({
   appName: "Ember book",
@@ -21,14 +22,9 @@ export const auth = betterAuth({
     github: {
       clientId: process.env.GITHUB_CLIENT_ID!,
       clientSecret: process.env.GITHUB_CLIENT_SECRET!,
-      mapProfileToUser: (profile) => ({ githubId: String(profile.id), githubLogin: profile.login }),
     },
   },
   user: {
-    additionalFields: {
-      githubId: { type: "string", required: false, input: false },
-      githubLogin: { type: "string", required: false, input: false },
-    },
     validateUserInfo: ({ source }) => {
       if (source.oauth?.providerId !== "github") return { error: "not_allowed" };
       const id = source.oauth.profile?.id;

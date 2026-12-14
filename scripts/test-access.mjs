@@ -27,14 +27,21 @@ const post = (path, cookie, body) =>
 const sign = (v) =>
   encodeURIComponent(`${v}.${createHmac("sha256", process.env.BETTER_AUTH_SECRET).update(v).digest("base64")}`);
 
-async function makeSession(tag, githubId) {
+// A user, their GitHub account row (as a real sign-in creates it) and a live session. `claimedId` is written to the
+// old user."githubId" column, which the gate must ignore.
+async function makeSession(tag, githubId, claimedId = null) {
   const uid = `test-${tag}`;
   const token = randomBytes(24).toString("hex");
   await db.query(`DELETE FROM "user" WHERE id = $1`, [uid]);
   await db.query(
-    `INSERT INTO "user"(id, name, email, "emailVerified", "createdAt", "updatedAt", "githubId")
-     VALUES ($1, $2, $3, true, now(), now(), $4)`,
-    [uid, `Test ${tag}`, `${tag}@test.invalid`, githubId],
+    `INSERT INTO "user"(id, name, email, "emailVerified", "createdAt", "updatedAt") VALUES ($1, $2, $3, true, now(), now())`,
+    [uid, `Test ${tag}`, `${tag}@test.invalid`],
+  );
+  if (claimedId) await db.query(`UPDATE "user" SET "githubId" = $2 WHERE id = $1`, [uid, claimedId]);
+  await db.query(
+    `INSERT INTO account(id, "accountId", "providerId", "userId", "createdAt", "updatedAt")
+     VALUES ($1, $2, 'github', $3, now(), now())`,
+    [`a-${tag}`, githubId, uid],
   );
   await db.query(
     `INSERT INTO session(id, token, "userId", "expiresAt", "createdAt", "updatedAt")
@@ -58,7 +65,11 @@ try {
   // 2. Forged cookie, unknown stranger, and the owner.
   const forged = "better-auth.session_token=forged.c2lnbmF0dXJl";
   const cases = [["forged cookie", forged]];
-  if (!PUBLIC_ONLY) cases.push(["signed-in stranger", await makeSession("stranger", "1")]);
+  const allowed = process.env.ALLOWED_GITHUB_IDS?.split(",")[0].trim();
+  if (!PUBLIC_ONLY) {
+    cases.push(["signed-in stranger", await makeSession("stranger", "1")]);
+    cases.push(["stranger claiming the owner's id", await makeSession("claimer", "2", allowed)]);
+  }
   for (const [who, cookie] of cases) {
     const body = await (await get(`/read/${CH}`, cookie)).text();
     check(`${who}: no chapter text`, !body.includes(PROBE));
@@ -67,7 +78,7 @@ try {
     check(`${who}: progress is 401`, (await post("/api/progress", cookie, { slug: CH, anchor: "", ratio: 0.1 })).status === 401);
   }
   if (PUBLIC_ONLY) throw "public-only";
-  const owner = await makeSession("owner", process.env.ALLOWED_GITHUB_IDS.split(",")[0].trim());
+  const owner = await makeSession("owner", allowed);
   const body = await (await get(`/read/${CH}`, owner)).text();
   check("owner: sees the chapter", body.includes(PROBE));
   check("owner: search works", (await get("/api/search", owner)).status === 200);
@@ -93,7 +104,7 @@ try {
 } catch (e) {
   if (e !== "public-only") throw e;
 } finally {
-  await db?.query(`DELETE FROM "user" WHERE id IN ('test-stranger', 'test-owner')`); // sessions + progress cascade
+  await db?.query(`DELETE FROM "user" WHERE id IN ('test-stranger', 'test-claimer', 'test-owner')`); // sessions + progress cascade
   await db?.end();
 }
 console.log(failed ? `\n${failed} FAILED` : "\nall passed");
