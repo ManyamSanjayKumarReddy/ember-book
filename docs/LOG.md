@@ -263,3 +263,9 @@ The local tests missed it because their fixture users had `githubId` written dir
   - where the benchmark warnings came from (Stage 6);
   - a quoted question I had reworded, now as the log has it.
 - Render check: 8 of 8 chapters.
+
+**Batch 3 done:**
+- Chapter 9, *Speculative decoding* (Steps 25–30).
+- Chapter 10, *A Rust core and SIMD* (Steps 31–32).
+- Chapter 11, *Int8 prompts with AVX-VNNI* (Steps 33–36, including 34b, 35b and the batch-invariance lesson).
+- Render check: 11 of 11 chapters.
