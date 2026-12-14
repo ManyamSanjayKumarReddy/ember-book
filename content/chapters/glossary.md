@@ -58,6 +58,23 @@ matched.
 
 *Chapter 9.*
 
+### Admission control and preemption
+
+*Admission control* decides when a waiting request may start. Ember admits a request only if the KV pool can hold
+every running request at its maximum length plus this one, so no step can run out of memory halfway. *Preemption*
+(vLLM; not in Ember yet) admits more optimistically and, if the pool fills, pauses a request and frees its blocks to
+recompute later.
+
+*Chapter 17.*
+
+### Aliasing
+
+Two names for the same memory, e.g. two numpy arrays made from one torch tensor (`tensor.numpy()` makes a new array
+object each time). If code writes through both at once, here one KV cache passed as two users, the results are
+corrupted. numpy's borrow check doesn't catch it, so Ember compares the arrays' memory ranges before writing.
+
+*Chapter 17.*
+
 ### Amdahl's law / "the bottleneck moved"
 
 Speeding up one part only speeds up the share of time that part was taking. After int8 made matmuls 3×
@@ -133,6 +150,14 @@ aren't batch invariant (Chapter 11).
 
 *Chapters 10–11.*
 
+### Batched decode (many users at once)
+
+When several users are generating at the same time, stacking all their rows into one matrix lets one read of the
+weights serve all of them, so total tokens per second can grow almost with the number of users (decode is
+memory-bound). Only the matmuls, norms and SiLU are shared; RoPE, the KV cache writes and attention stay per user.
+
+*Chapters 8, 17.*
+
 ### Benchmark conditions: thermal throttling, interleaving, best of N
 
 A laptop CPU slows itself down when it is **on battery** (power saving) or **hot** (thermal throttling, here
@@ -158,6 +183,24 @@ then that many bytes of UTF-8 text". **Little-endian** = the lowest byte comes f
 numbers), so the bytes `03 00 00 00` mean 3.
 
 *Chapters 12–16.*
+
+### Bit-identical
+
+Two results equal in every bit, not merely close. With floats this happens only when the same operations run in the
+same order. Ember's decode batches are bit-identical to running each user alone; a batch with a prompt chunk is not,
+because more rows switch some matrices to a kernel that adds in a different order (KL ~1e-4).
+
+*Chapter 17.*
+
+### Block fingerprint (hash) and automatic prefix caching
+
+A *fingerprint* is a short code computed from data (here 128-bit blake2b) such that different data practically never
+give the same code. Each full KV block is fingerprinted from its 16 tokens *and* the previous block's fingerprint, so
+one code stands for every token from the start of the prompt to the end of that block. A new prompt looks its blocks
+up by fingerprint and shares every hit as it is. vLLM calls this *automatic prefix caching*; SGLang gets the same
+effect with a *radix tree* of tokens.
+
+*Chapter 17.*
 
 ### Block quantization
 
@@ -277,7 +320,7 @@ A GPU feature that records a sequence of kernel launches once and replays it wit
 hundreds of small kernels; launching each separately costs a few microseconds of CPU time, which adds up to a large
 share of a fast decode step.
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### Dequantization
 
@@ -315,7 +358,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### Draft cost and fixed per-step costs
 
@@ -353,7 +396,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### Expected tokens per round
 
@@ -391,6 +434,13 @@ One run of the model on some input tokens, producing logits. Prefill is one (or 
 passes; decode is one forward pass per generated token.
 
 *Chapters 2–4.*
+
+### Fragmentation
+
+Free memory cut into pieces too small to use: e.g. 3 GB free in total, but no single 1 GB gap for a new request's
+tensor. With equal-size blocks any free block fits any request, so there is none.
+
+*Chapter 17.*
 
 ### Fusion
 
@@ -438,7 +488,7 @@ sum is called the **residual stream**.
 One server holds several models; the GPU keeps the ones in use, and the rest wait in RAM, each moved in when a
 request for it arrives and the least recently used moved out when memory is short.
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### Hybrid CPU, static vs dynamic scheduling
 
@@ -547,9 +597,10 @@ unchanged.
 ### LRU eviction, memory budget
 
 The cache has a size limit (`--prefix-cache-mb`). When full, it removes (**evicts**) the **L**east
-**R**ecently **U**sed entry first.
+**R**ecently **U**sed entry first. Since Chapter 17 the entries are KV blocks: cached blocks no request is using wait
+in an oldest-first list, and the pool takes the oldest back when it needs a block.
 
-*Chapter 7.*
+*Chapters 7, 17.*
 
 ### madvise(MADV_DONTNEED)
 
@@ -643,8 +694,10 @@ fast bfloat16 math (Chapter 5).
 Storing the KV cache in small fixed-size pages (e.g. 16 tokens each) handed out as a conversation grows, instead of
 reserving one block for the longest possible conversation per user. No memory is wasted on space that's never used,
 and pages can be shared (prefix caching), moved, or copied individually (only used pages need to go to RAM on sleep).
+Ember's version: one pool `[blocks, layers, 16, kv_heads, head_dim]`; each request keeps a *block table*, and position
+p lives in block `table[p // 16]`, slot `p % 16`. A plain cache is the special case of one big block.
 
-*Chapters 8, 17.*
+*Chapters 8, 17, 18.*
 
 ### PCIe and pinned memory
 
@@ -653,7 +706,7 @@ Copying a 4.7 GB model therefore takes ~0.2 s. *Pinned* (page-locked) RAM is mem
 swap out, so the GPU can read it directly at full speed. Ordinary RAM must first be copied into a pinned staging
 buffer, which makes the copy 2–3× slower.
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### P-cores and E-cores (hybrid CPU)
 
@@ -684,7 +737,7 @@ change: int8 moved it by only +0.08%.
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### Prefill vs decode
 
@@ -759,6 +812,14 @@ bits. A "**Q4_K_M**" file mixes them: most tensors Q4_K, the most sensitive ones
 the output layer) Q6_K.
 
 *Chapters 12–16.*
+
+### Reference count and copy-on-write
+
+A *reference count* says how many caches use a KV block; the block is free again when it drops to 0. Sharing lets
+two requests with the same prompt start use the same blocks without copying. *Copy-on-write*: a shared block is
+copied only at the moment someone needs to write into it, so the other users keep seeing the original.
+
+*Chapter 17.*
 
 ### Reference implementation, verification
 
@@ -899,7 +960,7 @@ keeps running. vLLM's sleep mode is opt-in and drops the KV cache. In Ember it i
 it off) and keeps the used KV pages in CPU RAM while the model sleeps; each conversation's pages go back to the GPU only
 when that conversation continues (KV-preserving sleep).
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### Special tokens, EOS / stop tokens
 
@@ -1068,7 +1129,7 @@ this token on its own).
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### unsafe
 
@@ -1090,7 +1151,7 @@ rate** is the fraction of guessed tokens the target agrees with. It decides the 
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1122,7 +1183,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 17.*
+*Chapter 18.*
 
 ### Work stealing
 

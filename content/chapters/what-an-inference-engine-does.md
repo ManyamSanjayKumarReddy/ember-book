@@ -211,7 +211,9 @@ taken under), and doesn't hide the dead ends.
 - **Part III: Fitting and speeding up.** Int8 weights, prefix caching, continuous batching, speculative decoding.
 - **Part IV: Down to the hardware.** Rust and SIMD, int8 kernels, the GGUF file format, 4-bit kernels, matching
   and then beating llama.cpp, and shipping it in Docker.
-- **Part V: Where Ember goes next.** GPUs, models that sleep and wake in milliseconds, several models sharing one GPU.
+- **Part V: Serving many users.** Several users in one pass over the weights, a paged KV cache, and a prefix cache of
+  blocks shared by everyone.
+- **Part VI: Where Ember goes next.** GPUs, models that sleep and wake in milliseconds, several models sharing one GPU.
 
 ## Summary
 

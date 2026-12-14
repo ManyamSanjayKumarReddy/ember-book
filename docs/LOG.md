@@ -368,3 +368,52 @@ The local tests missed it because their fixture users had `githubId` written dir
 - `scripts/time-pages.mjs`: times chapter pages for a signed-in owner (local fixture).
 - **Checks:** `test:access` all passed, with three new ones (no percentage on home; a finished chapter keeps its ✓
   after scrolling back; the tick shows); lint and types clean.
+
+## 2026-12-14: Daily update 1: Stage 9 parts 2–4 (engine Steps 50–54)
+
+**Plan:**
+- **New Chapter 17, "Many users at once: batched decode, a paged KV cache and a block prefix cache"**, in a new
+  Part V, *Serving many users*. Sources: the engine's BUILD_LOG Steps 50–54, CONCEPTS.md (Stage 9 terms) and the
+  code at `ae013c3`. Speed of Steps 51–54 is **not measured yet** (the laptop was busy). The chapter says so and
+  shows only the one smoke run, labelled as such.
+- **The vision chapter becomes Chapter 18** in Part VI, *Where Ember goes next*:
+  - headings 17.x → 18.x, glossary references "Chapter 17" → "Chapter 18";
+  - status updates: batched decode, paged KV on CPU and block prefix caching move from "next" to "built (speed to
+    be measured)"; the stage plan's CPU column; and "Chapter 8 skipped paged KV" now points to Chapter 17.
+- **Chapters 7 and 8:** short "Later" notes where they say paged KV / block caching were left for later.
+- **Appendix A (glossary):**
+  - new terms from CONCEPTS.md: batched decode, bit-identical, aliasing, fragmentation, reference count and
+    copy-on-write, block fingerprint and automatic prefix caching, admission control and preemption;
+  - *Paged KV cache* and *LRU eviction* updated.
+- **Appendix B:** the new and changed tests (`test_paged_kv.py`, prefix cache tests rewritten for blocks, batch
+  tests in `test_rust_kernels.py` and `test_gguf_model.py`, 3 new Rust tests) and new entries in "tests that caught
+  real bugs".
+- **Appendix C:** `batched_decode.py`.
+- **Checks:** render check of every chapter, `npm run build`, lint, `test:access`, then commit, push and
+  `vercel deploy --prod`.
+
+**Done:**
+- **Chapter 17** (`many-users-paged-kv.md`, new Part V *Serving many users*), 11 sections:
+  - the question and the smoke run, labelled as such; reading the code first;
+  - all layers for several users; bit-identical checks and the aliasing hole;
+  - why paging now (foundation work, said plainly against Chapter 8's "measure first");
+  - the layout and the one-block special case; the pool, block tables and copy-on-write; admission control and the
+    two problems found by reading;
+  - the 5e-5 test lesson; fingerprinted blocks;
+  - what isn't measured yet, with commands and bars (also recorded in the engine's BUILD_LOG before measuring).
+  - Every number checked against BUILD_LOG Steps 50–54. One correction while checking: "up to 0.75 s" for 15
+    recomputed tokens on 7B → "about 0.7 s" (15 / 20.7 tok/s).
+- **Vision → Chapter 18** (Part VI): headings renumbered; "Built" table +3 rows; batched decode, paged KV and block
+  prefix caching marked built (speed to be measured); stage plan and summary updated. References to it in Chapters 2
+  and 16 now say Chapter 18; Chapter 16's "Next" points to 17.
+- **Chapters 7 and 8:** "Later" notes. **Chapter 1 and the Preface:** Part V / Part VI described.
+- **Appendix A:** 143 terms (+7 new from CONCEPTS.md); *Paged KV cache* and *LRU eviction* updated; 10 references
+  moved from Chapter 17 to 18.
+- **Appendix B:** 10 files / 45 Python tests, 15 Rust tests; new B.9 for `test_paged_kv.py`; B.4, B.7, B.8 and B.10
+  updated; aliasing added to the tests that caught real bugs.
+- **Appendix C:** 19 scripts; new C.4 with `batched_decode.py`.
+- **Checks:**
+  - `npm run build` and lint clean;
+  - `test:access` all passed, including all 23 chapters rendering. It ran on port 3100, because port 3000 was in use
+    by another project, which was left alone;
+  - table column counts consistent in every chapter.

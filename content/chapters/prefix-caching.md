@@ -150,6 +150,9 @@ Both scale to thousands of entries and share memory without copying, which paged
 "list of entries plus LCP" is the same idea in its simplest form, enough for a handful of conversations on one
 machine.
 
+> **Later:** Chapter 17 replaced the list with vLLM's approach on a paged KV cache: fingerprinted blocks, shared by
+> requests running at the same time, plus an exact partly filled last block so chat turns still reuse every token.
+
 ## 7.4 A risk that didn't happen
 
 There was one subtle risk, written down before measuring. The tokens of a reply *as generated* might not equal the

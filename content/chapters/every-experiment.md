@@ -4,7 +4,7 @@ summary: Every experiment script in Ember's repository - the question it asked, 
 ---
 
 An **experiment** here is a script in `experiments/` that answers one question with a measurement. Tests (Appendix B)
-check that something is correct. Experiments decide what to build next. This appendix lists all 18 scripts in the
+check that something is correct. Experiments decide what to build next. This appendix lists all 19 scripts in the
 order they were run, with the question, the setup, the headline result and the decision it led to. The chapters have
 the full tables.
 
@@ -202,7 +202,21 @@ A few measurements were made with short throwaway scripts that aren't in the rep
 - **Result:** **2.28–2.43×** (attn_q 125 → 303 GMAC/s; ffn_gate 131 → 313), over a pre-set bar of 1.3×.
 - **Decision:** integrate it, with a layout exactly as compact as the file.
 
-## C.4 Throwaway measurements (not in the repository)
+## C.4 Part V: serving many users
+
+### `batched_decode.py`: does total speed grow with the number of users? (Chapter 17)
+
+- **Setup:** B = 1, 2, 4, 8 users, each with its own 128-token prompt; 32 decode steps with all users in one forward
+  pass per step, only those timed. llama.cpp gets the same work through its C API (one `llama_batch` per step, one
+  sequence id per user, `n_seq_max = B`, as `llama-server -np B` does). `--unbatched` also times B separate one-user
+  passes per step.
+- **Result so far:** only a smoke run (2 steps, 1 round, laptop busy), **not a measurement**. 2 users: Ember batched
+  3.3 tok/s total against 16.8 for 1 user; llama.cpp 20.9 → 36.2.
+- **Decision:** the direction alone was clear: batching was 5× *slower* than one user, because 2+ users fell back to
+  the per-layer Python path. All layers now run in Rust for several users. The real measurement, with a bar of at
+  least 1.6× total at 2 users, is still to come.
+
+## C.5 Throwaway measurements (not in the repository)
 
 These were short scripts in a scratch folder, run once for a specific question. Their results are in the build log
 and the chapters:

@@ -53,8 +53,18 @@ export const OUTLINE: OutlinePart[] = [
     ],
   },
   {
-    title: "Part V: Where Ember goes next",
-    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "17" }],
+    title: "Part V: Serving many users",
+    chapters: [
+      {
+        slug: "many-users-paged-kv",
+        title: "Many users at once: batched decode, a paged KV cache and a block prefix cache",
+        label: "17",
+      },
+    ],
+  },
+  {
+    title: "Part VI: Where Ember goes next",
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "18" }],
   },
   {
     title: "Appendices",

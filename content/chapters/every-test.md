@@ -3,7 +3,7 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **9 Python test files with 37 tests** and **12 Rust unit tests**. This appendix lists all of them: what
+Ember has **10 Python test files with 45 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
@@ -54,11 +54,16 @@ percentage a lot, so the measurement was meaningless (Chapter 6).
 
 | Test | Checks | Chapter |
 |---|---|---|
-| `test_multi_turn_chat_matches_no_cache` | a multi-turn chat gives identical text with and without the cache, and reports the right number of cached tokens | 7 |
+| `test_multi_turn_chat_matches_no_cache` | a multi-turn chat gives identical text with and without the cache, and reuses everything the previous turn cached | 7, 17 |
 | `test_logits_identical_with_reuse` | logits after reusing a cached prefix equal a fresh pass (< 1e-3) | 7 |
-| `test_branches_share_system_prompt_without_clobbering` | two conversations sharing a system prompt each reuse exactly the shared part, without overwriting each other | 7 |
-| `test_cancelled_generation_leaves_valid_entry` | a cancelled generation leaves a cache entry that is still valid to reuse | 7 |
-| `test_eviction_respects_budget` | the cache never exceeds its memory budget, and LRU eviction keeps 1–3 entries | 7 |
+| `test_branches_share_system_prompt_without_clobbering` | two conversations sharing a system prompt each reuse exactly the shared part, without overwriting each other (since Chapter 17: a partial match of a block, then copy-on-write) | 7, 17 |
+| `test_cancelled_generation_leaves_valid_entry` | a cancelled generation leaves cached tokens that are still valid to reuse | 7 |
+| `test_eviction_respects_budget` | unused cached blocks never exceed the budget, and the newest document stays fully cached | 7, 17 |
+| `test_walk_stops_exactly_where_prompts_differ` | a prompt differing from a cached one at position 40 reuses exactly 40 (2 blocks by fingerprint + 8 positions), same logits (< 1e-3) | 17 |
+| `test_running_requests_share_blocks` | a request arriving while another with the same 40-token start runs reuses 32 tokens from **the same physical blocks**, with unchanged text | 17 |
+
+Since Chapter 17 the cache is made of fingerprinted KV blocks. The first five tests were adapted to it and give exactly
+the same reuse numbers as before (33 and 62 tokens on turns 2 and 3, 10 and 34 for the branches, 41 after a cancel).
 
 ## B.5 Continuous batching: `test_batching.py`
 
@@ -95,6 +100,7 @@ lesson). This test is about the scheduler, so the math is kept exact.
 | `test_int8linear_w8a8_path` | the `Int8Linear` layer's W8A8 path against the reference, and its small-batch path against the C++ op | allclose 1e-4 | 11 |
 | `test_model_w8a8_prefill` | W8A8 through the whole model, both PyTorch glue + Rust matmuls and whole Rust layers, each against exact W8A16 | KL < 0.05, top-1 > 90% | 11 |
 | `test_rust_decode_matches_pytorch` | decode steps through whole Rust layers against the PyTorch path (W8A16 is continuous, so this is tight) | relative < 1e-4, same top tokens | 13 |
+| `test_rust_batch_decode_matches_alone` | 5 users at different positions decoding in one Rust call against each alone, and against the PyTorch batched path; one cache passed twice is refused | relative < 1e-4 (measured 6.3e-7 and 1.6e-6) | 17 |
 | `test_forward_layer_rejects_bad_shapes` | the Rust layer refuses wrong shapes with an error instead of reading out of bounds | — | 11 |
 | `test_fallback_without_int8` | asking for W8A8 prompts on a float32 model (no int8 weights) warns and uses W8A16 instead | — | 11 |
 
@@ -113,11 +119,21 @@ lesson). This test is about the scheduler, so the math is kept exact.
 | `test_config_matches` | config from GGUF metadata against `config.json` | equal (floats within 1e-9) | 12 |
 | `test_packed_model_predicts_like_original` | the packed 4-bit model against the original float model on real text | KL < 0.3, top-1 > 75% (a wrong bit anywhere gives KL ≫ 1) | 13 |
 | `test_rust_layers_match_pytorch` | packed weights in whole Rust layers against the PyTorch path, prompt and decode | KL < 0.02, top-1 > 95% | 13 |
+| `test_rust_batch_matches_alone` | 3 decoding users in one call against each alone; then a 40-token prompt chunk with 2 decoding users | decode: **bit-identical**; mixed: prompt user bit-identical, others KL < 1e-3 (measured ≤ 1.8e-4) | 17 |
 
 The last threshold comes from the **nudge test** (Chapter 13): nudging the PyTorch path's own input by 1e-6 moves it by
 KL ~0.003–0.006, so the two paths can't be expected to agree more closely than that.
 
-## B.9 Rust unit tests (`cargo test`)
+## B.9 The paged KV cache: `test_paged_kv.py`
+
+| Test | Checks | Chapter |
+|---|---|---|
+| `test_blocks_come_back` | an empty cache takes no blocks; 3 caches of 37/57/77 positions hold exactly 12 blocks, and all come back when dropped | 17 |
+| `test_copy_on_write` | B shares A's first 20 positions and writes different tokens: A's keys unchanged, only the written block copied, B's logits bit-identical to unshared blocks computed the same way | 17 |
+| `test_tiny_pool_admission` | a 9-block pool and 4 requests of ≤ 4 blocks: at most 2 run at once, all give the same text as alone, all blocks free after | 17 |
+| `test_oversized_request_refused` | a request bigger than the whole pool is refused at submit with a message naming `--kv-cache-mb` | 17 |
+
+## B.10 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -127,6 +143,9 @@ KL ~0.003–0.006, so the two paths can't be expected to agree more closely than
 | `quantize_round_trip_error_is_within_half_a_step` | `w8a8.rs` | rounding to int8 and back is off by at most half a step | 11 |
 | `w8a8_matches_reference_for_all_block_shapes` | `w8a8.rs` | the tiled W8A8 kernel against a reference for every edge-block shape | 11 |
 | `attention_matches_reference` | `layer.rs` | Rust attention against a reference, including start > 0 and the 1- and 3-row decode paths | 11, 13 |
+| `attention_parts_match_reference` | `layer.rs` | attention for several sequences in one call (contexts up to 1,500 keys, so the parallel path runs), with a prompt chunk among them | 17 |
+| `batch_matches_one_at_a_time` | `layer.rs` | 4 sequences (decode rows, a 6-row prompt chunk, a 2-row step) through 2 layers in one call against each alone: outputs and caches | 17 |
+| `paged_matches_plain` | `layer.rs` | sequences scattered over random blocks of a shared pool (block size 4) against plain caches: bit-identical outputs and keys/values; bad tables refused with nothing changed | 17 |
 | `f16_conversion_is_exact_for_every_bit_pattern` | `kquants.rs` | float16 → float32 for all 65,536 bit patterns | 13 |
 | `q8_kernel_matches_its_definition` | `kquants.rs` | the W4A8 kernels (Q8_0, Q4_K, Q6_K; 1–9 input rows) compute exactly Σ w·x̂ | 13, 14 |
 | `linear_matches_dequantize_then_matmul` | `kquants.rs` | the float 4-bit kernel against unpack-then-matmul | 13 |
@@ -134,7 +153,7 @@ KL ~0.003–0.006, so the two paths can't be expected to agree more closely than
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.10 Tests that caught real bugs
+## B.11 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -142,10 +161,14 @@ Most tests passed the first time. The ones that didn't are the reason the princi
   kernel test was then tightened to require exactly Σ w·x̂, so it can't come back.
 - **Batch invariance** (Chapter 11): W8A8 text changed depending on what else was in the batch. That led to the
   batching test pinning W8A16.
+- **Aliasing** (Chapter 17): the test that passes one KV cache as two users expected an error and got none. Each
+  `tensor.numpy()` is a new array object over the same memory, so numpy's borrow check didn't notice. The binding now
+  compares memory ranges. (Two more problems in the same chapter, a finished request keeping its blocks and a possible
+  hang, were found by reading the code, not by a test.)
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.11 This book's own site
+## B.12 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:

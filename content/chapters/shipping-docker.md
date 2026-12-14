@@ -26,7 +26,7 @@ summary: Packaging Ember as a CPU Docker image that runs with one command on any
 
 ## 16.1 Why a Docker image
 
-The vision for Ember (Chapter 17) has a simple test for "usable by other people": **one `docker run` on any x86
+The vision for Ember (Chapter 18) has a simple test for "usable by other people": **one `docker run` on any x86
 machine**, the way vLLM ships an image. Until now Ember needed a Python environment, a Rust toolchain to build
 `engine_rs`, and a C++ compiler for the int8 kernel. That's fine on the laptop it was built on, and a wall for anyone
 else.
@@ -227,4 +227,5 @@ once, trimming the image, and (after Chapter 15) the interleaved layout for Q6_K
   costs nothing measurable.
 - Publishing to a registry waits for an explicit decision.
 
-**Next:** Chapter 17 looks forward: what Ember is for, what's still missing, and the plan for GPUs.
+**Next:** Chapter 17 serves many users at once: batched 4-bit decode, a paged KV cache and a prefix cache of shared
+blocks. Chapter 18 then looks forward: what Ember is for, what's still missing, and the plan for GPUs.

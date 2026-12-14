@@ -32,6 +32,8 @@ You don't need a GPU: everything here runs on an ordinary x86 laptop.
 - On this laptop, against llama.cpp on the same files: decode level, prompts 1.2–1.4× faster, the same predictions
   (Chapters 14 and 15).
 - A Docker image that runs it anywhere with one command (Chapter 16).
+- Many users at once: all of them in one pass over the weights, a paged KV cache, and a prefix cache of shared blocks
+  (Chapter 17).
 
 ## How this book was written
 
@@ -77,6 +79,6 @@ Every chapter has the same shape:
 
 ## A living book
 
-The book is updated as the project continues. Part V describes what comes next (GPUs, models that sleep and wake
-without losing their conversations, several models on one GPU), and its chapters will be written the same way, step by
-step, as the work happens.
+The book is updated as the project continues. Part V is the first part written this way, as the work happened. Part VI
+describes what comes next (GPUs, models that sleep and wake without losing their conversations, several models on one
+GPU), and its chapters will be written the same way, step by step.

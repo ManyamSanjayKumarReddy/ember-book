@@ -301,7 +301,11 @@ vLLM's best-known idea, **PagedAttention**, stores the KV cache in fixed-size bl
 buffer per sequence. On a GPU serving hundreds of users, contiguous buffers fragment memory badly, and blocks fix
 that (and make prefix sharing free, as Chapter 7 noted). Ember serves a handful of users from CPU RAM, and its
 growable per-sequence caches had no measured problem. The plan said: **measure first; add complexity only when numbers
-demand it.** Paged KV is on the roadmap for the GPU work, where those numbers will exist (Chapter 17).
+demand it.** Paged KV is on the roadmap for the GPU work, where those numbers will exist (Chapter 18).
+
+> **Later:** Chapter 17 built a paged KV cache on the CPU after all: not because a CPU measurement demanded it, but as
+> the foundation for sharing among running users, sleep and the GPU. It also moved 4-bit batches into the all-Rust
+> layers.
 
 ## Summary
 
