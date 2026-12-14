@@ -202,3 +202,52 @@ The local tests missed it because their fixture users had `githubId` written dir
 - **Live:** redeployed; the public-only checks pass (9 of 9).
 - **Still to do:** the author's existing session on the live site should now open the book. No need to sign in again,
   since the session row is valid.
+
+## 2026-12-14: Milestone 4, writing the chapters
+
+**Plan:**
+- **Order:** chapters in the outline's order, starting with Chapter 2. The preface comes after Part I, once the voice
+  is settled. Appendices B–D come last, built from the chapters' tables.
+- **Sources for each chapter:**
+  - the engine's `docs/BUILD_LOG.md` steps it covers;
+  - `docs/CONCEPTS.md` for the terms;
+  - the code as it is today (quoted in short, real excerpts with file paths);
+  - the experiment scripts and their recorded numbers.
+- **Numbers:** taken from the build log as recorded, with the conditions (model, power, threads). Nothing is
+  re-measured or rounded into a better story. Dead ends stay in.
+- **Steps → chapters:**
+
+  | Chapter | Build log steps |
+  |---|---|
+  | 2 | 3–5 and the "Python first" decision |
+  | 3 | 6 |
+  | 4 | 7–9 |
+  | 5 | 10 |
+  | 6 | 11–17 |
+  | 7 | 18–19 |
+  | 8 | 20–24 |
+  | 9 | 25–30 |
+  | 10 | 31–32 |
+  | 11 | 33–36 |
+  | 12 | 37–39, 45 (split files) |
+  | 13 | 40–43 |
+  | 14 | 44 |
+  | 15 | 47–49 |
+  | 16 | 46 |
+  | 17 | VISION.md |
+
+- **After each batch of chapters:** check that they render, run `npm run build` and lint, commit, push and
+  `vercel deploy --prod`.
+
+**Batch 1 (Part I) done:**
+- Chapter 2, *The transformer from scratch* (Steps 3–5).
+- Chapter 3, *Tokenizer, sampling and chat templates* (Step 6). Its token splits, the streaming table and the
+  rendered templates are real output from Ember's tokenizer, run while writing.
+- Chapter 4, *An OpenAI-compatible server* (Steps 7–9).
+- **Checked against the build log and code while writing.** Corrected before publishing:
+  - the size of the attention speed-up (1.4–1.8×, not "several times");
+  - what happens when the context is full (refused up front, or finish reason `length`, not an error);
+  - a FLOP count (136 GFLOP);
+  - three sentences that claimed more than the log records.
+- `scripts/test-access.mjs` now also checks that every written chapter renders for the owner with no KaTeX errors:
+  4 of 4.

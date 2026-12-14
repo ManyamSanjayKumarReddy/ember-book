@@ -5,7 +5,7 @@
 // Checks that book text is shown only to a valid session whose GitHub id is on the allowlist, and that reading
 // progress is saved and validated. Creates two throwaway users (test-stranger, test-owner) and removes them after.
 import { createHmac, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import pg from "pg";
 
 const BASE = process.env.TEST_BASE_URL ?? "http://localhost:3000";
@@ -82,6 +82,15 @@ try {
   const body = await (await get(`/read/${CH}`, owner)).text();
   check("owner: sees the chapter", body.includes(PROBE));
   check("owner: search works", (await get("/api/search", owner)).status === 200);
+
+  // Every written chapter renders for the owner, with no KaTeX errors.
+  const written = readdirSync("content/chapters").filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+  for (const slug of written) {
+    const r = await get(`/read/${slug}`, owner);
+    const html = await r.text();
+    const ok = r.status === 200 && html.includes('id="chapter-body"') && !html.includes("katex-error");
+    check(`owner: chapter ${slug} renders`, ok, ok ? "" : `status ${r.status}`);
+  }
 
   // 3. Reading progress.
   const anchor = [...body.matchAll(/<h2 id="([a-z0-9-]+)"/g)][1]?.[1] ?? "";
