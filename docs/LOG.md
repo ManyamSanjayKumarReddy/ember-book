@@ -306,3 +306,65 @@ The local tests missed it because their fixture users had `githubId` written dir
   checklist. Covers every earlier "see Appendix D" reference.
 - Checks: 22 of 22 chapters render; table column counts consistent in every chapter.
 - **Next (milestone 5):** daily updates as the engine moves on (Stage 9 onward).
+
+## 2026-12-14: Reader feedback: width, scrolling, speed, progress ticks
+
+**Reported (with a screenshot of the glossary at 1920 px):**
+1. The site doesn't use the full width.
+2. The scroll bars look bad; scrolling should be very smooth.
+3. Rendering is slow.
+4. No reading percentage; a tick for finished chapters is enough.
+
+**Measured / found before changing anything:**
+- Width: the reader is capped at `max-w-[90rem]` (1,440 px), so a 1,920 px screen has ~240 px of empty space each side.
+- Scroll bars: three scrolling areas (contents, page, "On this page") with default bars; "On this page" also scrolls
+  sideways.
+- Scroll smoothness: three components react to every scroll event (the progress bar re-renders React and animates
+  its width; "On this page" measures every heading; the tracker sets a timer), and the sticky header uses
+  `backdrop-blur`, which forces the browser to repaint the blur on every scrolled frame.
+- Speed: locally a chapter page takes 20–100 ms, so rendering Markdown isn't the problem (it's cached). On Vercel,
+  even trivial endpoints take 0.2–0.9 s, and every chapter page waits for **two sequential Neon queries** (the
+  allowlist check, then reading progress) before any text is sent. Neon's free plan also sleeps after 5 idle minutes,
+  so the first request after a pause pays a wake-up.
+
+**Plan:**
+1. Full width: contents flush left, "On this page" flush right, the text column centred between them at a readable
+   width (~46rem). Wider side panels on very wide screens.
+2. Scrolling:
+   - one thin, quiet scroll-bar style (`scrollbar-width: thin`, theme colours; WebKit fallback), and no sideways
+     scrolling in the side panels;
+   - smooth scrolling for jumps to sections (`scroll-behavior: smooth`, off when the reader prefers reduced motion);
+   - solid header instead of `backdrop-blur`;
+   - the progress bar updated with a GPU transform once per animation frame, without React re-renders;
+   - "On this page" driven by an IntersectionObserver instead of measuring every heading on every scroll event.
+3. Speed:
+   - The allowlist result is remembered in the server process for 5 minutes per user (the same 5 minutes the session
+     cookie cache already allows), so most page loads make no gate query.
+   - The chapter text no longer waits for reading progress: the contents ticks and the resume position stream in
+     separately (React Suspense). The resume only jumps if the reader hasn't started scrolling yet.
+4. Ticks: a new `finished` column (set once a chapter is read to ≥ 95%, and kept even when scrolling back up). The
+   contents shows ✓ for finished chapters and nothing else; the home page's "Continue reading" drops its percentage.
+   Position (`anchor`, `ratio`) is still saved for resuming, just not shown.
+   - Migration `db/progress.sql` gains `ADD COLUMN IF NOT EXISTS finished`; run locally and on Neon.
+- **Checks:** `test:access` updated (tick instead of "40% read"; a finished chapter shows ✓), timing locally, the
+  live public checks, and a look at the live site.
+
+**Done:**
+- **Width:** the reader fills the screen. Contents flush left (w-72, 2xl: w-80), "On this page" flush right (w-64,
+  2xl: w-72), the text column centred between them: 46rem, 52rem from 1,536 px. Checked at 1,920 px in headless
+  Chrome: side panels at x = 0 and x = 1,632, text 832 px wide, no sideways scrolling in either panel.
+- **Scrolling:** thin theme-coloured scroll bars (side panels show theirs only on hover, with the gutter reserved so
+  nothing shifts); smooth jumps to sections (off for reduced motion; resuming a chapter jumps instantly); solid
+  header (no `backdrop-blur`); progress bar via `transform: scaleX` once per frame without React; "On this page"
+  measures heading positions once (and on resize) and only does a lookup while scrolling, keeping the active entry
+  in view inside its panel without moving the page.
+- **Speed:**
+  - allowlist answer remembered per process for 5 minutes (`lib/access.ts`);
+  - the chapter text no longer waits for reading progress: the contents ticks and the resume position stream in
+    through Suspense, and the resume doesn't jump if the reader has already scrolled.
+  - Local page times unchanged at 23–66 ms (they were never the problem).
+- **Ticks:** `reading_progress.finished` (≥ 95%, sticky) added locally and on Neon (15 existing rows, none finished
+  yet). The contents shows ✓ only; the home page dropped its "% read".
+- `scripts/time-pages.mjs`: times chapter pages for a signed-in owner (local fixture).
+- **Checks:** `test:access` all passed, with three new ones (no percentage on home; a finished chapter keeps its ✓
+  after scrolling back; the tick shows); lint and types clean.

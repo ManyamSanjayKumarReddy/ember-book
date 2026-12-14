@@ -10,7 +10,7 @@ import { ScrollProgress } from "@/components/ScrollProgress";
 import { Toc } from "@/components/Toc";
 import { TopBar } from "@/components/TopBar";
 import { requireReader } from "@/lib/access";
-import { chapterName, getChapter, getNeighbours, getToc } from "@/lib/book";
+import { chapterName, getChapter, getNeighbours, getToc, type TocEntry } from "@/lib/book";
 import { getAllProgress } from "@/lib/progress";
 
 export async function generateStaticParams() {
@@ -34,36 +34,35 @@ export default function ReadPage(props: PageProps<"/read/[slug]">) {
 async function Reader({ params }: { params: Promise<{ slug: string }> }) {
   const reader = await requireReader();
   const { slug } = await params;
-  const [chapter, toc, { prev, next }, progress] = await Promise.all([
-    getChapter(slug),
-    getToc(),
-    getNeighbours(slug),
-    getAllProgress(reader.userId),
-  ]);
+  const [chapter, toc, { prev, next }] = await Promise.all([getChapter(slug), getToc(), getNeighbours(slug)]);
   if (!chapter) notFound();
-  const done = Object.fromEntries(progress.map((p) => [p.slug, p.ratio]));
-  const here = progress.find((p) => p.slug === slug);
+  // Reading progress comes from the database; the text doesn't wait for it. The ticks and the resume position
+  // stream in when it arrives.
+  const progress = getAllProgress(reader.userId);
   const minutes = Math.max(1, Math.round(chapter.words / 230));
+  const plainToc = <Toc toc={toc} current={slug} />;
 
   return (
     <>
       <TopBar>
         <details className="lg:hidden">
           <summary className="cursor-pointer list-none rounded-md px-2 py-1 text-muted hover:bg-panel">☰</summary>
-          <div className="absolute left-0 top-14 max-h-[80vh] w-80 overflow-y-auto border-b border-r border-line bg-paper p-4 shadow-lg">
-            <Toc toc={toc} current={slug} progress={done} />
+          <div className="scroll-quiet absolute left-0 top-14 max-h-[80vh] w-80 overflow-y-auto border-b border-r border-line bg-paper p-4 shadow-lg">
+            <Suspense fallback={plainToc}>
+              <TocWithTicks toc={toc} current={slug} progress={progress} />
+            </Suspense>
           </div>
         </details>
       </TopBar>
-      <div className="sticky top-14 z-30">
-        <ScrollProgress />
-      </div>
-      <div className="mx-auto flex max-w-[90rem]">
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 overflow-y-auto border-r border-line p-5 lg:block">
-          <Toc toc={toc} current={slug} progress={done} />
+      <ScrollProgress />
+      <div className="flex w-full">
+        <aside className="scroll-quiet sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 overflow-y-auto overflow-x-hidden overscroll-contain border-r border-line px-4 py-6 lg:block 2xl:w-80">
+          <Suspense fallback={plainToc}>
+            <TocWithTicks toc={toc} current={slug} progress={progress} />
+          </Suspense>
         </aside>
-        <main className="min-w-0 flex-1 px-6 py-10 sm:px-10">
-          <article className="mx-auto max-w-3xl">
+        <main className="min-w-0 flex-1 px-6 py-10 sm:px-10 xl:px-16">
+          <article className="mx-auto max-w-[46rem] 2xl:max-w-[52rem]">
             <p className="font-sans text-sm font-medium uppercase tracking-widest text-accent">
               {chapter.label ? (/^\d+$/.test(chapter.label) ? `Chapter ${chapter.label}` : `Appendix ${chapter.label}`) : chapter.part}
             </p>
@@ -76,11 +75,9 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
               dangerouslySetInnerHTML={{ __html: chapter.html }}
             />
             <CodeCopy targetId="chapter-body" />
-            <ProgressTracker
-              slug={slug}
-              bodyId="chapter-body"
-              saved={here ? { anchor: here.anchor, ratio: here.ratio } : null}
-            />
+            <Suspense fallback={null}>
+              <Tracker slug={slug} progress={progress} />
+            </Suspense>
             <nav className="mt-16 grid gap-4 border-t border-line pt-8 sm:grid-cols-2">
               {prev ? (
                 <Link href={`/read/${prev.slug}`} className="rounded-xl border border-line p-4 hover:bg-panel">
@@ -99,10 +96,24 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
             </nav>
           </article>
         </main>
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto p-5 xl:block">
+        <aside className="scroll-quiet sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-6 xl:block 2xl:w-72">
           <OnThisPage headings={chapter.headings} />
         </aside>
       </div>
     </>
+  );
+}
+
+type ProgressRows = ReturnType<typeof getAllProgress>;
+
+async function TocWithTicks({ toc, current, progress }: { toc: TocEntry[]; current: string; progress: ProgressRows }) {
+  const rows = await progress;
+  return <Toc toc={toc} current={current} finished={new Set(rows.filter((p) => p.finished).map((p) => p.slug))} />;
+}
+
+async function Tracker({ slug, progress }: { slug: string; progress: ProgressRows }) {
+  const here = (await progress).find((p) => p.slug === slug);
+  return (
+    <ProgressTracker slug={slug} bodyId="chapter-body" saved={here ? { anchor: here.anchor, ratio: here.ratio } : null} />
   );
 }

@@ -6,12 +6,12 @@ import type { TocEntry } from "@/lib/book";
 export function Toc({
   toc,
   current,
-  progress = {},
+  finished,
 }: {
   toc: TocEntry[];
   current?: string;
-  /** How far the reader got in each chapter they opened (0..1). */
-  progress?: Record<string, number>;
+  /** Chapters the reader has read to the end: shown with a tick. */
+  finished?: Set<string>;
 }) {
   const parts = [...new Set(toc.map((c) => c.part))];
   return (
@@ -41,9 +41,9 @@ export function Toc({
                     >
                       {label}
                       <span className="flex-1">{c.title}</span>
-                      {c.slug in progress && (
-                        <span className="shrink-0 pl-1 text-xs tabular-nums text-muted" title="How far you have read">
-                          {progress[c.slug] >= 0.97 ? "✓" : `${Math.round(progress[c.slug] * 100)}%`}
+                      {finished?.has(c.slug) && (
+                        <span className="shrink-0 pl-1 text-accent" title="Read" aria-label="read">
+                          ✓
                         </span>
                       )}
                     </Link>

@@ -28,7 +28,7 @@ async function Contents() {
   const first = written[0];
   const lastRead = progress.find((p) => written.some((c) => c.slug === p.slug));
   const lastChapter = lastRead && written.find((c) => c.slug === lastRead.slug);
-  const done = Object.fromEntries(progress.map((p) => [p.slug, p.ratio]));
+  const finished = new Set(progress.filter((p) => p.finished).map((p) => p.slug));
   return (
     <>
       <section className="mb-12 rounded-2xl border border-line bg-panel p-8">
@@ -47,7 +47,8 @@ async function Contents() {
               Continue reading
             </Link>
             <span className="text-sm text-muted">
-              {chapterName(lastChapter)} · {Math.round(lastRead.ratio * 100)}% read
+              {chapterName(lastChapter)}
+              {lastRead.finished && <span className="text-accent"> ✓</span>}
             </span>
           </div>
         ) : first && (
@@ -60,7 +61,7 @@ async function Contents() {
         )}
       </section>
       <h2 className="mb-4 text-xl font-semibold">Contents</h2>
-      <Toc toc={toc} progress={done} />
+      <Toc toc={toc} finished={finished} />
     </>
   );
 }

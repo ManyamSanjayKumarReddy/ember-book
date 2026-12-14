@@ -6,7 +6,7 @@ import { SignOutButton } from "./UserMenu";
 
 export function TopBar({ children }: { children?: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line bg-paper">
       <div className="flex h-14 items-center gap-3 px-4">
         {children}
         <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">

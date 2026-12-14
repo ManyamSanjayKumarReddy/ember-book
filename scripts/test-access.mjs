@@ -98,7 +98,15 @@ try {
   const row = (await db.query(`SELECT anchor, ratio FROM reading_progress WHERE user_id = 'test-owner'`)).rows[0];
   check("owner: progress row", row?.anchor === anchor && Math.abs(row.ratio - 0.4) < 1e-6, JSON.stringify(row));
   const home = await (await get("/", owner)).text();
-  check("owner: home offers Continue reading at 40%", home.includes("Continue reading") && /40(<!-- -->)?% read/.test(home));
+  check("owner: home offers Continue reading, no percentage", home.includes("Continue reading") && !/\d(<!-- -->)?% read/.test(home));
+  check("owner: unfinished chapter has no tick", !home.includes('aria-label="read"'));
+  // Reading to the end marks the chapter finished, and scrolling back up keeps the tick.
+  await post("/api/progress", owner, { slug: CH, anchor, ratio: 1 });
+  await post("/api/progress", owner, { slug: CH, anchor, ratio: 0.3 });
+  const fin = (await db.query(`SELECT finished, ratio FROM reading_progress WHERE user_id = 'test-owner'`)).rows[0];
+  check("owner: finished stays after scrolling back", fin?.finished === true && Math.abs(fin.ratio - 0.3) < 1e-6, JSON.stringify(fin));
+  const home2 = await (await get("/", owner)).text();
+  check("owner: finished chapter shows a tick", home2.includes('aria-label="read"'));
   const again = await (await get(`/read/${CH}`, owner)).text();
   check("owner: chapter page carries the saved anchor", again.includes(anchor));
   for (const [name, b, want] of [

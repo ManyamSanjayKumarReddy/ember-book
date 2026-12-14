@@ -8,3 +8,6 @@ CREATE TABLE IF NOT EXISTS reading_progress (
   PRIMARY KEY (user_id, slug)
 );
 CREATE INDEX IF NOT EXISTS reading_progress_recent ON reading_progress (user_id, updated_at DESC);
+-- Set once the reader has scrolled to the end (ratio >= 0.95) and kept from then on: the contents shows a tick.
+ALTER TABLE reading_progress ADD COLUMN IF NOT EXISTS finished boolean NOT NULL DEFAULT false;
+UPDATE reading_progress SET finished = true WHERE ratio >= 0.95 AND NOT finished;

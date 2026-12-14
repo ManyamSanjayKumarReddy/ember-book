@@ -16,11 +16,12 @@ export function ProgressTracker({ slug, saved, bodyId }: { slug: string; saved: 
   const last = useRef("");
 
   useEffect(() => {
-    // 1. Restore.
-    if (!location.hash && savedRatio > 0.02) {
+    // 1. Restore. The saved position streams in after the text, so if the reader has already started scrolling,
+    //    leave them where they are (the chapter page's text never waits for the database).
+    if (!location.hash && savedRatio > 0.02 && scrollY < 200) {
       const el = savedAnchor ? document.getElementById(savedAnchor) : null;
-      if (el) el.scrollIntoView({ block: "start" });
-      else window.scrollTo({ top: savedRatio * (document.documentElement.scrollHeight - innerHeight) });
+      if (el) el.scrollIntoView({ block: "start", behavior: "instant" });
+      else window.scrollTo({ top: savedRatio * (document.documentElement.scrollHeight - innerHeight), behavior: "instant" });
       const label = el?.textContent?.replace(/^#\s*/, "") || "where you left off";
       requestAnimationFrame(() => setResumed(label));
     }

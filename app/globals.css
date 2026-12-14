@@ -13,6 +13,7 @@
   --accent: #c2410c;
   --accent-soft: #fde7d6;
   --code-bg: #f4f1ea;
+  --scroll-thumb: #d3c9b8;
 }
 .dark {
   --paper: #151412;
@@ -23,6 +24,7 @@
   --accent: #f97316;
   --accent-soft: #3a2416;
   --code-bg: #1d1b18;
+  --scroll-thumb: #423c35;
 }
 
 @theme inline {
@@ -40,6 +42,39 @@
 
 html {
   scroll-padding-top: 5rem;
+  /* One thin, quiet scroll bar for the page, in the theme's colours. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Jumps to a section (contents, "On this page", search) glide instead of teleporting. */
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Side panels: the scroll bar stays out of sight until the pointer is over the panel, and takes no width when it
+   appears (the gutter is reserved), so nothing shifts. */
+.scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+}
+.scroll-quiet:hover,
+.scroll-quiet:focus-within {
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+/* Browsers without the standard properties (older Safari). */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 8px;
 }
 
 /* The chapter text. */

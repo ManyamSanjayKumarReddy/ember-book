@@ -1,26 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
-/** A thin bar under the top bar: how far through the chapter you are. */
+/**
+ * A thin bar under the top bar: how far through the chapter you are. Updated at most once per frame by setting a
+ * transform directly (no React re-render, no layout), so it never makes scrolling stutter.
+ */
 export function ScrollProgress() {
-  const [p, setP] = useState(0);
+  const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    let frame = 0;
     const update = () => {
+      frame = 0;
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      setP(max > 0 ? Math.min(1, window.scrollY / max) : 0);
+      const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      if (bar.current) bar.current.style.transform = `scaleX(${p})`;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
     };
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, []);
   return (
-    <div className="h-0.5 w-full bg-transparent" aria-hidden>
-      <div className="h-full bg-accent transition-[width] duration-150" style={{ width: `${p * 100}%` }} />
+    <div className="pointer-events-none fixed inset-x-0 top-14 z-30 h-0.5" aria-hidden>
+      <div ref={bar} className="h-full origin-left bg-accent will-change-transform" style={{ transform: "scaleX(0)" }} />
     </div>
   );
 }
