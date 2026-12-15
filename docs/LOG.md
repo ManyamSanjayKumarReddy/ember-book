@@ -518,3 +518,34 @@ count, GitHub stars and a footer):**
   `ember → ccfb827a29612621.vercel-dns-017.com` at the DNS host, then the GitHub OAuth callback, then
   `BETTER_AUTH_URL`, `CANONICAL_HOST`, `OLD_HOST` and a redeploy.
 - **Checks:** build and lint clean; `test:access` 45/45 locally (port 3100); public-only checks 15/15 on the live site.
+
+### Landing page, round 2 (user feedback with screenshots, dark mode)
+
+**Plan:**
+- **Bug: the terminal shows nothing.** Its lines start hidden (`opacity: 0`) and the fade-in keyframes had no `to`
+  state, so each animation ended back at the hidden base. (The headless screenshots ran with reduced motion, which
+  skips the animation, so they missed it.) Fix: `to { opacity: 1 }` and a visible base once shown; caret too.
+- **Hero:** no "Continue reading" label and no chapter name under it. Signed in: one "Read the book" button (it still
+  opens the last chapter read). Signed out: the GitHub button and the "free" note.
+- **Arrows:** the text "→" goes; an SVG arrow icon instead (in a circle on the cards, filling with the accent on hover).
+- **How it was written:** the dark/light-inverting panel goes; a four-step loop (plan, build, check, record) as
+  numbered cards joined by a line, in the page's own panel colours, with the build log's step count (56).
+- **Contents:** cards per part (masonry columns), numbered chapters with reading time (from the build-time word
+  counts), the reader's ticks and a "ticked N of M" line.
+- **Last call:** a full panel with an ember glow, a line on where the book starts and ends, and the right buttons for
+  signed-in and signed-out readers.
+- **Check:** screenshots in light and dark **with motion on**, after the animations finish.
+- **Added (user, same round):** the end-of-chapter "Mark as read" becomes a finish card (state, explanation, undo,
+  and the next chapter one click away once ticked); the reader's previous/next arrows become SVG arrows; on the landing
+  page the header's "My reading" (which only scrolled to the contents) becomes "Continue reading", straight to the last
+  chapter opened.
+- **Added (user):** footer "Connect" gets X, LinkedIn and Instagram (with icons; also a row of icon buttons under
+  the credit); the privacy page uses the landing page's header (nav links become `/#…` so they work from any page)
+  and an SVG back arrow; no text arrows left in the interface.
+- **Done (round 2):** terminal fixed (checked with motion on, light and dark, in Playwright with a throwaway
+  session); hero and last call show "Read the book" when signed in and the GitHub button when not, with no chapter
+  name; header "Continue reading" opens the last chapter; SVG arrows everywhere (card corners fill with the accent on
+  hover); "56 steps, one loop" (plan, build, check, record); contents as part cards with minutes and ticks ("6 hours of
+  reading", "You have ticked N of 24"); last call as a glowing panel; the end-of-chapter finish card (unticked →
+  ticked with Undo and Next chapter; the sidebar tick appears at once); privacy page with the site header; footer with
+  GitHub, X, LinkedIn, Instagram and The Skilled Guru, as a list and as icon buttons. `test:access` 45/45.

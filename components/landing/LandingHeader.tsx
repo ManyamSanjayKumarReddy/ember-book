@@ -27,9 +27,9 @@ export function LandingHeader({ stars, visitors, action }: { stars: React.ReactN
         </Link>
         <ul className="hidden items-center gap-1 md:flex">
           {[
-            ["#engine", "The engine"],
-            ["#build", "What you build"],
-            ["#contents", "Contents"],
+            ["/#engine", "The engine"],
+            ["/#build", "What you build"],
+            ["/#contents", "Contents"],
           ].map(([href, label]) => (
             <li key={href}>
               <a href={href} className="rounded-lg px-3.5 py-2 text-sm font-medium text-muted transition-colors duration-150 hover:bg-panel hover:text-ink">

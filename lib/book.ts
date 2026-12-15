@@ -51,6 +51,18 @@ export async function getChapter(slug: string): Promise<Chapter | null> {
   return { ...entry, ...r, title: r.title ?? entry.title };
 }
 
+/** Minutes to read each written chapter (230 words a minute), from the build-time word counts. */
+export async function getReadingMinutes(): Promise<Record<string, number>> {
+  "use cache";
+  cacheLife("max");
+  const out: Record<string, number> = {};
+  for (const c of (await getToc()).filter((c) => c.written)) {
+    const ch = await getChapter(c.slug);
+    if (ch) out[c.slug] = Math.max(1, Math.round(ch.words / 230));
+  }
+  return out;
+}
+
 /** The chapters before and after `slug` that have been written. */
 export async function getNeighbours(slug: string): Promise<{ prev?: TocEntry; next?: TocEntry }> {
   const written = (await getToc()).filter((c) => c.written);

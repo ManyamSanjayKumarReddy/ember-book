@@ -1,11 +1,12 @@
 import Link from "next/link";
 
 import { Reveal } from "@/components/landing/Reveal";
+import { SOCIALS, SocialIcon, type Social } from "@/components/landing/SocialIcons";
 import { ENGINE_URL } from "@/lib/github";
 
 const external = (href: string) => href.startsWith("http");
 
-const COLUMNS: { title: string; links: [string, string][] }[] = [
+const COLUMNS: { title: string; links: [string, string, Social?][] }[] = [
   {
     title: "Read",
     links: [
@@ -26,10 +27,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
   },
   {
     title: "Connect",
-    links: [
-      ["GitHub", "https://github.com/ManyamSanjayKumarReddy"],
-      ["The Skilled Guru", "https://www.theskilledguru.com"],
-    ],
+    links: SOCIALS.map((x) => [x.label, x.href, x.name] as [string, string, Social]),
   },
   {
     title: "About",
@@ -61,6 +59,21 @@ export function Footer() {
               </a>
               , with Claude as pair programmer.
             </p>
+            <div className="mt-5 flex justify-center gap-2 lg:justify-start">
+              {SOCIALS.map((x) => (
+                <a
+                  key={x.name}
+                  href={x.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={x.label}
+                  title={x.label}
+                  className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-paper/60 text-muted backdrop-blur transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:border-accent hover:text-accent"
+                >
+                  <SocialIcon name={x.name} />
+                </a>
+              ))}
+            </div>
           </div>
         </Reveal>
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 text-center sm:grid-cols-4 sm:text-left">
@@ -68,7 +81,7 @@ export function Footer() {
             <Reveal key={col.title} delay={120 + i * 90}>
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted/80">{col.title}</h3>
               <ul className="mt-4 space-y-2.5">
-                {col.links.map(([label, href]) => {
+                {col.links.map(([label, href, icon]) => {
                   const cls = "group relative inline-flex items-center py-0.5 text-sm font-medium text-muted transition-colors duration-200 hover:text-ink";
                   const dot = (
                     <span
@@ -79,7 +92,8 @@ export function Footer() {
                   return (
                     <li key={label}>
                       {external(href) ? (
-                        <a href={href} target="_blank" rel="noreferrer" className={cls}>
+                        <a href={href} target="_blank" rel="noreferrer" className={`${cls} gap-2`}>
+                          {icon && <SocialIcon name={icon} className="h-3.5 w-3.5 opacity-70 transition-opacity group-hover:opacity-100" />}
                           {label}
                           {dot}
                         </a>

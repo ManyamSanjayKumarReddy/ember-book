@@ -1,38 +1,30 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { Arrow } from "@/components/landing/Arrow";
+import { BookContents } from "@/components/landing/BookContents";
 import { GitHubStars } from "@/components/landing/GitHubStars";
 import { Footer } from "@/components/landing/Footer";
-import { LandingHeader } from "@/components/landing/LandingHeader";
 import { Reveal } from "@/components/landing/Reveal";
-import { VisitorCount } from "@/components/landing/VisitorCount";
+import { SiteHeader } from "@/components/landing/SiteHeader";
 import { SignInButton } from "@/components/SignInButton";
-import { Toc } from "@/components/Toc";
 import { BOOK_SUBTITLE, BOOK_TITLE } from "@/content/outline";
 import { getReader } from "@/lib/access";
-import { chapterName, getToc, type TocEntry } from "@/lib/book";
+import { getReadingMinutes, getToc, type TocEntry } from "@/lib/book";
 import { getAllProgress } from "@/lib/progress";
 
 /**
  * The public front page. Everything here is static (prerendered, served from the CDN) except three small holes that
- * stream in: the header's sign-in / avatar, the hero's "continue reading", and the ticks in the contents.
+ * stream in: the header's sign-in / avatar, the buttons (signed in or not), and the ticks in the contents.
  */
 export default async function Home() {
-  const toc = await getToc();
+  const [toc, minutes] = await Promise.all([getToc(), getReadingMinutes()]);
   const written = toc.filter((c) => c.written);
   const first = written[0];
 
   return (
     <>
-      <LandingHeader
-        stars={<GitHubStars />}
-        visitors={<VisitorCount />}
-        action={
-          <Suspense fallback={<HeaderSignIn />}>
-            <HeaderAction />
-          </Suspense>
-        }
-      />
+      <SiteHeader />
 
       <main className="overflow-x-clip">
         {/* Hero */}
@@ -55,14 +47,16 @@ export default async function Home() {
                 and llama.cpp.
               </p>
             </Reveal>
-            <Reveal delay={240} className="mt-10 flex flex-wrap items-center justify-center gap-3">
-              <Suspense fallback={<StartLink slug={first?.slug} />}>
-                <HeroAction toc={toc} />
+            <Reveal delay={240} className="mt-10 flex flex-col items-center gap-5">
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Suspense fallback={<StartLink slug={first?.slug} />}>
+                  <PrimaryAction toc={toc} />
+                </Suspense>
+                <GitHubStars large />
+              </div>
+              <Suspense fallback={null}>
+                <FreeNote />
               </Suspense>
-              <GitHubStars large />
-            </Reveal>
-            <Reveal delay={320}>
-              <p className="mt-5 text-xs text-muted">Free. Sign in with GitHub so the book remembers where you are.</p>
             </Reveal>
           </div>
         </section>
@@ -133,13 +127,12 @@ export default async function Home() {
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {BUILD.map((b, i) => (
               <Reveal key={b.title} delay={(i % 3) * 90}>
-                <Link href={`/read/${b.slug}`} className="lift group flex h-full flex-col rounded-3xl border border-line bg-paper p-6">
+                <Link href={`/read/${b.slug}`} className="lift group relative flex h-full flex-col rounded-3xl border border-line bg-paper p-6">
                   <span className="text-xs font-medium uppercase tracking-widest text-muted">{b.part}</span>
-                  <h3 className="mt-3 text-xl font-medium tracking-tight">{b.title}</h3>
+                  <h3 className="mt-3 pr-10 text-xl font-medium tracking-tight">{b.title}</h3>
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{b.text}</p>
-                  <span className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-accent">
-                    Read
-                    <span className="transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-1">→</span>
+                  <span className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full border border-line text-muted transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-hover:border-accent group-hover:bg-accent group-hover:text-white">
+                    <Arrow diagonal className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-px group-hover:translate-x-px" />
                   </span>
                 </Link>
               </Reveal>
@@ -148,49 +141,88 @@ export default async function Home() {
         </section>
 
         {/* How it was written */}
-        <section className="mx-4 mt-28 rounded-[40px] bg-ink px-6 py-20 text-paper sm:px-10">
-          <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-3">
-            <Reveal className="md:row-span-2">
-              <h2 className="text-3xl leading-[1.1] tracking-tight sm:text-4xl">How it was written</h2>
-            </Reveal>
-            {[
-              ["Planned, then measured", "Each step was written down before it was done: the plan, the reason, the prediction. The result went in after, whether it matched or not."],
-              ["Honest about misses", "Hypotheses that were wrong, bars that were missed and bugs that tests caught are all in the book, with the numbers."],
-              ["Checked, not trusted", "Built with an AI pair programmer. Only reference checks and benchmarks decide whether a kernel is right or fast."],
-              ["Run it yourself", "Every chapter points to the code, the test and the script behind it. Appendix C lists every experiment."],
-            ].map(([t, d], i) => (
-              <Reveal key={t} delay={80 + i * 80}>
-                <h3 className="font-medium">{t}</h3>
-                <p className="mt-2 text-sm leading-relaxed opacity-70">{d}</p>
+        <section id="method" className="mx-4 mt-28 scroll-mt-20 rounded-[40px] border border-line bg-panel px-6 py-20 sm:px-10">
+          <div className="mx-auto max-w-6xl">
+            <div className="grid gap-6 md:grid-cols-[1fr_1fr] md:items-end">
+              <Reveal>
+                <p className="text-sm font-medium uppercase tracking-widest text-accent">How it was written</p>
+                <h2 className="mt-4 text-4xl leading-[1.1] tracking-tight sm:text-5xl">{BUILD_STEPS} steps, one loop</h2>
               </Reveal>
-            ))}
+              <Reveal delay={100}>
+                <p className="text-lg leading-relaxed text-muted">
+                  Every step of the engine went through the same four moves, and the build log kept all of them, including the
+                  predictions that were wrong. The book is that log, rewritten for readers.
+                </p>
+              </Reveal>
+            </div>
+            <div className="relative mt-14">
+              <div className="loop-line absolute left-0 right-0 top-[2.15rem] hidden h-px lg:block" aria-hidden />
+              <ol className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {LOOP.map(([title, text], i) => (
+                  <Reveal key={title} as="li" delay={i * 110} className="lift rounded-3xl border border-line bg-paper p-6">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl border border-line bg-panel">
+                      <span className="step-num text-lg font-semibold tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                    </span>
+                    <h3 className="mt-5 text-xl font-medium tracking-tight">{title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
+                  </Reveal>
+                ))}
+              </ol>
+            </div>
           </div>
         </section>
 
         {/* Contents */}
-        <section id="contents" className="mx-auto mt-28 max-w-3xl scroll-mt-20 px-6">
-          <Reveal>
-            <p className="text-sm font-medium uppercase tracking-widest text-accent">Contents</p>
-            <h2 className="mt-4 text-4xl leading-[1.1] tracking-tight sm:text-5xl">{BOOK_TITLE}</h2>
-          </Reveal>
-          <Reveal delay={100} className="mt-10 rounded-3xl border border-line bg-paper p-4 sm:p-6">
-            <Suspense fallback={<Toc toc={toc} />}>
-              <ContentsWithTicks toc={toc} />
+        <section id="contents" className="mx-auto mt-28 max-w-6xl scroll-mt-20 px-6">
+          <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
+            <Reveal>
+              <p className="text-sm font-medium uppercase tracking-widest text-accent">Contents</p>
+              <h2 className="mt-4 max-w-2xl text-4xl leading-[1.1] tracking-tight sm:text-5xl">{BOOK_TITLE}</h2>
+            </Reveal>
+            <Reveal delay={100}>
+              <p className="text-sm text-muted md:text-right">
+                {written.length} chapters and appendices ·{" "}
+                {Math.round(Object.values(minutes).reduce((a, b) => a + b, 0) / 60)} hours of reading
+                <Suspense fallback={null}>
+                  <TickedCount toc={toc} />
+                </Suspense>
+              </p>
+            </Reveal>
+          </div>
+          <Reveal delay={150} className="mt-10">
+            <Suspense fallback={<BookContents toc={toc} minutes={minutes} />}>
+              <ContentsWithTicks toc={toc} minutes={minutes} />
             </Suspense>
           </Reveal>
         </section>
 
         {/* Last call */}
-        <section className="px-6 py-28 text-center">
-          <Reveal>
-            <h2 className="mx-auto max-w-2xl text-4xl leading-[1.1] tracking-tight sm:text-5xl">
+        <section className="px-4 pb-24 pt-28">
+          <Reveal className="cta-glow relative mx-auto max-w-6xl overflow-hidden rounded-[40px] border border-line px-6 py-20 text-center sm:py-24">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-ink shadow-[0_10px_30px_-10px_var(--accent)]">
+              <span className="h-3.5 w-3.5 rounded-full bg-accent" />
+            </span>
+            <h2 className="mx-auto mt-8 max-w-3xl text-4xl leading-[1.1] tracking-tight sm:text-6xl">
               Start with a function that predicts the next word<span className="text-accent">.</span>
             </h2>
-          </Reveal>
-          <Reveal delay={120} className="mt-10 flex justify-center">
-            <Suspense fallback={<StartLink slug={first?.slug} />}>
-              <HeroAction toc={toc} />
-            </Suspense>
+            <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted">
+              Chapter 1 begins with &ldquo;a language model is a function&rdquo;. By Chapter 18 you are writing a GPU kernel
+              for many users at once.
+            </p>
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+              <Suspense fallback={<StartLink slug={first?.slug} />}>
+                <PrimaryAction toc={toc} />
+              </Suspense>
+              <a
+                href="#contents"
+                className="inline-flex items-center gap-2 rounded-2xl border border-line bg-paper/70 px-6 py-3.5 font-medium backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-ink/30"
+              >
+                Browse the contents
+              </a>
+            </div>
+            <p className="mt-8 text-xs text-muted">
+              {written.length} chapters and appendices · {BUILD_STEPS} build steps · free to read
+            </p>
           </Reveal>
         </section>
       </main>
@@ -198,6 +230,16 @@ export default async function Home() {
     </>
   );
 }
+
+/** Steps in the engine's build log (docs/BUILD_LOG.md) so far. */
+const BUILD_STEPS = 56;
+
+const LOOP: [string, string][] = [
+  ["Plan", "Write down what to build, why, and a prediction of the result, before any code."],
+  ["Build", "Write the code in one small step, with an AI pair programmer."],
+  ["Check", "Compare with Hugging Face and llama.cpp. Tests and benchmarks decide, not opinions."],
+  ["Record", "Write the result down, matched or not. Wrong guesses and missed bars stay in the book."],
+];
 
 const BUILD = [
   { part: "Part I", slug: "the-transformer-from-scratch", title: "A transformer by hand", text: "Every layer written out and checked number by number against Hugging Face." },
@@ -208,55 +250,48 @@ const BUILD = [
   { part: "Part VI", slug: "onto-the-gpu", title: "Onto the GPU", text: "A rented L4 under a hard budget and a Triton attention kernel, debugged on a laptop with no GPU." },
 ];
 
-const pill = "rounded-xl px-3.5 py-1.5 text-xs";
 const big = "gap-2.5 rounded-2xl bg-ink px-6 py-3.5 text-paper shadow-[0_10px_30px_-12px_rgb(0_0_0/0.45)] hover:-translate-y-0.5";
-
-function HeaderSignIn() {
-  return <SignInButton next="/" label="Sign in" className={`gap-2 bg-ink text-paper ${pill}`} />;
-}
-
-async function HeaderAction() {
-  const reader = await getReader();
-  if (!reader) return <HeaderSignIn />;
-  return (
-    <Link href="#contents" className={`inline-flex items-center gap-2 border border-line bg-paper/80 font-medium ${pill}`} title={reader.name}>
-      {reader.image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={reader.image} alt="" className="h-5 w-5 rounded-full" />
-      ) : null}
-      My reading
-    </Link>
-  );
-}
 
 function StartLink({ slug, label = "Start reading" }: { slug?: string; label?: string }) {
   return (
-    <Link href={slug ? `/read/${slug}` : "#contents"} className={`inline-flex items-center font-medium transition-all duration-200 active:scale-[0.97] ${big}`}>
-      {label} <span aria-hidden>→</span>
+    <Link href={slug ? `/read/${slug}` : "#contents"} className={`group inline-flex items-center font-medium transition-all duration-200 active:scale-[0.97] ${big}`}>
+      {label}
+      <Arrow className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-1" />
     </Link>
   );
 }
 
-async function HeroAction({ toc }: { toc: TocEntry[] }) {
+/** Signed out: sign in with GitHub, then the first chapter. Signed in: straight back to the last chapter they opened. */
+async function PrimaryAction({ toc }: { toc: TocEntry[] }) {
   const written = toc.filter((c) => c.written);
   const reader = await getReader();
   if (!reader) return <SignInButton next={`/read/${written[0]?.slug ?? ""}`} label="Start reading, free" className={big} />;
   const last = (await getAllProgress(reader.userId)).find((p) => written.some((c) => c.slug === p.slug));
-  const chapter = last && written.find((c) => c.slug === last.slug);
-  if (!chapter) return <StartLink slug={written[0]?.slug} />;
+  return <StartLink slug={last?.slug ?? written[0]?.slug} label="Read the book" />;
+}
+
+async function FreeNote() {
+  if (await getReader()) return null;
+  return <p className="text-xs text-muted">Free. Sign in with GitHub so the book remembers where you are.</p>;
+}
+
+async function TickedCount({ toc }: { toc: TocEntry[] }) {
+  const reader = await getReader();
+  if (!reader) return null;
+  const n = (await getAllProgress(reader.userId)).filter((p) => p.finished).length;
+  const total = toc.filter((c) => c.written).length;
   return (
-    <span className="flex flex-col items-center gap-2">
-      <StartLink slug={chapter.slug} label="Continue reading" />
-      <span className="text-xs text-muted">{chapterName(chapter)}</span>
+    <span className="mt-1 block text-accent">
+      You have ticked {n} of {total}
     </span>
   );
 }
 
-async function ContentsWithTicks({ toc }: { toc: TocEntry[] }) {
+async function ContentsWithTicks({ toc, minutes }: { toc: TocEntry[]; minutes: Record<string, number> }) {
   const reader = await getReader();
-  if (!reader) return <Toc toc={toc} />;
+  if (!reader) return <BookContents toc={toc} minutes={minutes} />;
   const progress = await getAllProgress(reader.userId);
-  return <Toc toc={toc} finished={new Set(progress.filter((p) => p.finished).map((p) => p.slug))} />;
+  return <BookContents toc={toc} minutes={minutes} finished={new Set(progress.filter((p) => p.finished).map((p) => p.slug))} />;
 }
 
 /** The engine's quick start (from its README), typed in line by line when it scrolls into view (CSS only). */

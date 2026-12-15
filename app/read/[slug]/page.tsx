@@ -42,6 +42,7 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
   const progress = getAllProgress(reader.userId);
   const minutes = Math.max(1, Math.round(chapter.words / 230));
   const plainToc = <Toc toc={toc} current={slug} />;
+  const nextInfo = next ? { slug: next.slug, name: chapterName(next) } : undefined;
 
   return (
     <>
@@ -79,21 +80,21 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
             <Suspense fallback={null}>
               <Tracker slug={slug} progress={progress} />
             </Suspense>
-            <Suspense fallback={<MarkAsRead slug={slug} initial={false} key="pending" />}>
-              <Mark slug={slug} progress={progress} />
+            <Suspense fallback={<MarkAsRead slug={slug} initial={false} next={nextInfo} key="pending" />}>
+              <Mark slug={slug} progress={progress} next={nextInfo} />
             </Suspense>
             <nav className="mt-10 grid gap-4 border-t border-line pt-8 sm:grid-cols-2">
               {prev ? (
-                <Link href={`/read/${prev.slug}`} className="rounded-xl border border-line p-4 hover:bg-panel">
-                  <p className="text-xs text-muted">← Previous</p>
+                <Link href={`/read/${prev.slug}`} className="group rounded-2xl border border-line p-4 transition-colors hover:bg-panel">
+                  <p className="flex items-center gap-1.5 text-xs text-muted"><svg viewBox="0 0 16 16" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13 8H3M7 4L3 8l4 4" /></svg> Previous</p>
                   <p className="font-medium">{chapterName(prev)}</p>
                 </Link>
               ) : (
                 <span />
               )}
               {next && (
-                <Link href={`/read/${next.slug}`} className="rounded-xl border border-line p-4 text-right hover:bg-panel">
-                  <p className="text-xs text-muted">Next →</p>
+                <Link href={`/read/${next.slug}`} className="group rounded-2xl border border-line p-4 text-right transition-colors hover:bg-panel">
+                  <p className="flex items-center justify-end gap-1.5 text-xs text-muted">Next <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 8h10M9 4l4 4-4 4" /></svg></p>
                   <p className="font-medium">{chapterName(next)}</p>
                 </Link>
               )}
@@ -122,7 +123,7 @@ async function Tracker({ slug, progress }: { slug: string; progress: ProgressRow
   );
 }
 
-async function Mark({ slug, progress }: { slug: string; progress: ProgressRows }) {
+async function Mark({ slug, progress, next }: { slug: string; progress: ProgressRows; next?: { slug: string; name: string } }) {
   const finished = !!(await progress).find((p) => p.slug === slug)?.finished;
-  return <MarkAsRead slug={slug} initial={finished} key={String(finished)} />;
+  return <MarkAsRead slug={slug} initial={finished} next={next} key={String(finished)} />;
 }
