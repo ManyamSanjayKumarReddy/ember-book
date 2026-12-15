@@ -4,19 +4,26 @@ import { db } from "@/lib/db";
 
 export type Progress = { slug: string; anchor: string; ratio: number; finished: boolean; updatedAt: Date };
 
-/** How far down a chapter counts as having read it (the contents then shows a tick, for good). */
-export const FINISHED_AT = 0.95;
-
 const SLUG = /^[a-z0-9-]{1,100}$/;
 const ANCHOR = /^[a-z0-9-]{0,120}$/;
 
 export async function saveProgress(userId: string, slug: string, anchor: string, ratio: number): Promise<boolean> {
   if (!SLUG.test(slug) || !ANCHOR.test(anchor) || !Number.isFinite(ratio)) return false;
   await db.query(
-    `INSERT INTO reading_progress (user_id, slug, anchor, ratio, finished, updated_at) VALUES ($1, $2, $3, $4, $4::real >= $5::real, now())
-     ON CONFLICT (user_id, slug) DO UPDATE
-       SET anchor = $3, ratio = $4, finished = reading_progress.finished OR $4::real >= $5::real, updated_at = now()`,
-    [userId, slug, anchor, Math.min(1, Math.max(0, ratio)), FINISHED_AT],
+    `INSERT INTO reading_progress (user_id, slug, anchor, ratio, updated_at) VALUES ($1, $2, $3, $4, now())
+     ON CONFLICT (user_id, slug) DO UPDATE SET anchor = $3, ratio = $4, updated_at = now()`,
+    [userId, slug, anchor, Math.min(1, Math.max(0, ratio))],
+  );
+  return true;
+}
+
+/** The tick in the contents: set and cleared only by the reader ("Mark as read"), never by scrolling. */
+export async function setFinished(userId: string, slug: string, finished: boolean): Promise<boolean> {
+  if (!SLUG.test(slug)) return false;
+  await db.query(
+    `INSERT INTO reading_progress (user_id, slug, finished, updated_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (user_id, slug) DO UPDATE SET finished = $3, updated_at = now()`,
+    [userId, slug, finished],
   );
   return true;
 }

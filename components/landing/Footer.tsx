@@ -1,0 +1,108 @@
+import Link from "next/link";
+
+import { Reveal } from "@/components/landing/Reveal";
+import { ENGINE_URL } from "@/lib/github";
+
+const external = (href: string) => href.startsWith("http");
+
+const COLUMNS: { title: string; links: [string, string][] }[] = [
+  {
+    title: "Read",
+    links: [
+      ["Start reading", "/read/preface"],
+      ["Contents", "/#contents"],
+      ["Glossary", "/read/glossary"],
+      ["How we benchmark", "/read/how-we-benchmark"],
+    ],
+  },
+  {
+    title: "Engine",
+    links: [
+      ["Source on GitHub", ENGINE_URL],
+      ["Build log", `${ENGINE_URL}/blob/main/docs/BUILD_LOG.md`],
+      ["Concepts", `${ENGINE_URL}/blob/main/docs/CONCEPTS.md`],
+      ["Roadmap", "/read/vision-and-roadmap"],
+    ],
+  },
+  {
+    title: "Connect",
+    links: [
+      ["GitHub", "https://github.com/ManyamSanjayKumarReddy"],
+      ["The Skilled Guru", "https://www.theskilledguru.com"],
+    ],
+  },
+  {
+    title: "About",
+    links: [
+      ["Privacy", "/privacy"],
+      ["Every test", "/read/every-test"],
+      ["Every experiment", "/read/every-experiment"],
+    ],
+  },
+];
+
+export function Footer() {
+  return (
+    <footer className="footer-glow relative overflow-hidden px-6 pt-16 sm:px-12">
+      <div className="pointer-events-none absolute inset-0 dot-texture" aria-hidden />
+      <div className="relative z-10 mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.85fr] lg:gap-14">
+        <Reveal className="flex flex-col justify-between text-center lg:text-left">
+          <p className="text-3xl leading-[1.1] tracking-tight sm:text-4xl">
+            Read it slowly.
+            <br />
+            Build it yourself<span className="text-accent">.</span>
+          </p>
+          <div className="mt-6 text-xs leading-relaxed text-muted">
+            <p>© {2026} Ember. Free to read with a GitHub account.</p>
+            <p className="mt-0.5">
+              Written and built by{" "}
+              <a href="https://github.com/ManyamSanjayKumarReddy" target="_blank" rel="noreferrer" className="font-semibold hover:text-ink">
+                @ManyamSanjayKumarReddy
+              </a>
+              , with Claude as pair programmer.
+            </p>
+          </div>
+        </Reveal>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 text-center sm:grid-cols-4 sm:text-left">
+          {COLUMNS.map((col, i) => (
+            <Reveal key={col.title} delay={120 + i * 90}>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted/80">{col.title}</h3>
+              <ul className="mt-4 space-y-2.5">
+                {col.links.map(([label, href]) => {
+                  const cls = "group relative inline-flex items-center py-0.5 text-sm font-medium text-muted transition-colors duration-200 hover:text-ink";
+                  const dot = (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute left-full top-1/2 ml-2 h-1.5 w-1.5 -translate-y-1/2 scale-0 rounded-full bg-accent opacity-0 transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-100 group-hover:opacity-100"
+                    />
+                  );
+                  return (
+                    <li key={label}>
+                      {external(href) ? (
+                        <a href={href} target="_blank" rel="noreferrer" className={cls}>
+                          {label}
+                          {dot}
+                        </a>
+                      ) : (
+                        <Link href={href} className={cls}>
+                          {label}
+                          {dot}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+      <p
+        aria-hidden
+        className="wordmark relative z-0 mx-auto mt-10 max-w-6xl select-none text-center font-semibold leading-[0.8] tracking-[-0.06em]"
+      >
+        ember
+      </p>
+    </footer>
+  );
+}

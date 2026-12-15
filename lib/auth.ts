@@ -1,19 +1,12 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 
-import { isAllowed } from "@/lib/allowlist";
 import { db } from "@/lib/db";
 
 /**
- * Sign-in for the book: GitHub only, and only for GitHub accounts on the allowlist (ALLOWED_GITHUB_IDS, numeric
- * GitHub user ids, comma separated). Users, sessions and accounts live in our own Postgres.
- *
- * The allowlist is checked twice:
- *  1. here, when someone signs in (validateUserInfo): a GitHub account not on the list never gets a user row or a
- *     session, it is sent back to /sign-in with an error;
- *  2. in lib/access.ts, on every request that shows book content, against the GitHub id on the user's `github`
- *     account row (`accountId`, which Better Auth takes from GitHub's own profile). So removing an id from the list
- *     locks that reader out at once, even with a live session.
+ * Sign-in for the book: GitHub only, open to anyone with a GitHub account. Users, sessions and accounts live in our
+ * own Postgres. lib/access.ts checks on every request that shows book content that the session is valid and belongs
+ * to a user with a `github` account row.
  */
 export const auth = betterAuth({
   appName: "Ember book",
@@ -26,9 +19,7 @@ export const auth = betterAuth({
   },
   user: {
     validateUserInfo: ({ source }) => {
-      if (source.oauth?.providerId !== "github") return { error: "not_allowed" };
-      const id = source.oauth.profile?.id;
-      if (id === undefined || !isAllowed(String(id))) return { error: "not_allowed" };
+      if (source.oauth?.providerId !== "github" || source.oauth.profile?.id === undefined) return { error: "not_allowed" };
     },
   },
   session: {

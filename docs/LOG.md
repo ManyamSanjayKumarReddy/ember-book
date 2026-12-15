@@ -468,3 +468,31 @@ The local tests missed it because their fixture users had `githubId` written dir
   3.3 s for the render alone), then 24–55 ms.
 - **Checks:** build and lint clean; `test:access` all passed on port 3100, all 24 chapters rendering; highlighting
   and KaTeX present in the pre-rendered HTML.
+
+---
+
+## 2026-12-15: Public launch
+
+**Plan (user: launch publicly today; anyone can sign in with GitHub; a proper landing page about the engine; ticks
+only when the reader sets them; the domain ember.theskilledguru.com; as smooth as stickitupx.com, with a visitor
+count, GitHub stars and a footer):**
+- **Access:** any GitHub account can read. The allowlist goes (`lib/allowlist.ts`, `ALLOWED_GITHUB_IDS`); the gate in
+  `lib/access.ts` still checks a real session from a GitHub sign-in on every page and API route. Chapters stay behind
+  sign-in.
+- **Landing page at `/`, public:** the static parts (hero, what Ember is, numbers from the book, what you build, the
+  contents, footer) are prerendered and served from the CDN; only the "continue reading" button and the ticks stream
+  in for signed-in readers. Style from the reference site (read from its HTML and CSS, not copied): Geist for the
+  interface, a fixed header that rises in and gets a blurred background on scroll, large tight headings, rounded
+  panels, sections that fade up out of a slight blur as they scroll in (a small IntersectionObserver component, no
+  animation library), a gradient footer with link columns. Respects reduced motion.
+- **Visitor count:** unique browsers, counted in Postgres (`site_visitor`, one row per anonymous random id kept in a
+  cookie; nothing else stored). Fetched after the page loads, so the page itself stays static.
+- **GitHub stars:** read from the GitHub API for the engine repo, cached for an hour (`"use cache"` + `cacheLife`).
+  Shown only if the repo is public; it is private now, so that is the user's call.
+- **Ticks:** no longer set by scrolling to the end. A "Mark as read" button at the end of each chapter sets and clears
+  it (`POST /api/progress/finished`). The migration no longer back-fills ticks from the scroll position.
+- **Domain:** add `ember.theskilledguru.com` to the Vercel project and give the user the DNS record. Once DNS is live:
+  `BETTER_AUTH_URL` → the new domain, GitHub OAuth callback → the new domain (user, in GitHub settings), and the
+  `vercel.app` address redirects to the new domain.
+- **Checks:** update `test:access` (strangers now read; signed-out home is the landing with no chapter text; manual
+  ticks), build, lint, then deploy.

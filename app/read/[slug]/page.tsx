@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { CodeCopy } from "@/components/CodeCopy";
+import { MarkAsRead } from "@/components/MarkAsRead";
 import { OnThisPage } from "@/components/OnThisPage";
 import { ProgressTracker } from "@/components/ProgressTracker";
 import { ScrollProgress } from "@/components/ScrollProgress";
@@ -78,7 +79,10 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
             <Suspense fallback={null}>
               <Tracker slug={slug} progress={progress} />
             </Suspense>
-            <nav className="mt-16 grid gap-4 border-t border-line pt-8 sm:grid-cols-2">
+            <Suspense fallback={<MarkAsRead slug={slug} initial={false} key="pending" />}>
+              <Mark slug={slug} progress={progress} />
+            </Suspense>
+            <nav className="mt-10 grid gap-4 border-t border-line pt-8 sm:grid-cols-2">
               {prev ? (
                 <Link href={`/read/${prev.slug}`} className="rounded-xl border border-line p-4 hover:bg-panel">
                   <p className="text-xs text-muted">← Previous</p>
@@ -116,4 +120,9 @@ async function Tracker({ slug, progress }: { slug: string; progress: ProgressRow
   return (
     <ProgressTracker slug={slug} bodyId="chapter-body" saved={here ? { anchor: here.anchor, ratio: here.ratio } : null} />
   );
+}
+
+async function Mark({ slug, progress }: { slug: string; progress: ProgressRows }) {
+  const finished = !!(await progress).find((p) => p.slug === slug)?.finished;
+  return <MarkAsRead slug={slug} initial={finished} key={String(finished)} />;
 }

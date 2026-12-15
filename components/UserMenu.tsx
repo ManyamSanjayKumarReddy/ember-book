@@ -11,7 +11,7 @@ export function SignOutButton() {
       className="rounded-md px-2 py-1 text-sm text-muted hover:bg-panel hover:text-ink"
       onClick={async () => {
         await authClient.signOut();
-        router.replace("/sign-in");
+        router.replace("/");
       }}
     >
       Sign out

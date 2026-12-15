@@ -6,7 +6,7 @@ const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await db.connect();
 const sign = (v) => encodeURIComponent(`${v}.${createHmac("sha256", process.env.BETTER_AUTH_SECRET).update(v).digest("base64")}`);
 const uid = "test-timer", token = randomBytes(24).toString("hex");
-const gh = process.env.ALLOWED_GITHUB_IDS.split(",")[0].trim();
+const gh = "987654321"; // any GitHub id: the book is open to every GitHub account
 await db.query(`DELETE FROM "user" WHERE id = $1`, [uid]);
 await db.query(`INSERT INTO "user"(id, name, email, "emailVerified", "createdAt", "updatedAt") VALUES ($1,'T','t@test.invalid',true,now(),now())`, [uid]);
 await db.query(`INSERT INTO account(id,"accountId","providerId","userId","createdAt","updatedAt") VALUES ('a-timer',$1,'github',$2,now(),now())`, [gh, uid]);
