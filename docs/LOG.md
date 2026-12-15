@@ -562,3 +562,6 @@ client id, without printing it), `BETTER_AUTH_URL=https://ember.theskilledguru.c
 After the redeploy: sign-in sends GitHub `redirect_uri=https://ember.theskilledguru.com/api/auth/callback/github`; the
 old address answers 308 to the same path on the new domain; public checks 15/15 on the new domain. The full GitHub
 round trip needs a real sign-in by the user. The old OAuth app (vercel.app callback) is no longer used.
+- **User:** removed The Skilled Guru link from the footer. Sign-in test by the user: GitHub said the `redirect_uri` is
+  not associated with the app (client id ending `…nwrp`): the app's callback URL in GitHub still has to be set to
+  `https://ember.theskilledguru.com/api/auth/callback/github` (user, in GitHub; no redeploy needed).

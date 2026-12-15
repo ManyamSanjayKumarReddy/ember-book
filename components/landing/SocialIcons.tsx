@@ -25,5 +25,4 @@ export const SOCIALS: { name: Social; label: string; href: string }[] = [
   { name: "x", label: "X", href: "https://x.com/Sanjay_manyam" },
   { name: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/in/manyamsanjaykumarreddy/" },
   { name: "instagram", label: "Instagram", href: "https://www.instagram.com/_04_sanju__/" },
-  { name: "web", label: "The Skilled Guru", href: "https://www.theskilledguru.com" },
 ];
