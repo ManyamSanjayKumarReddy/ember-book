@@ -549,3 +549,16 @@ count, GitHub stars and a footer):**
   reading", "You have ticked N of 24"); last call as a glowing panel; the end-of-chapter finish card (unticked →
   ticked with Undo and Next chapter; the sidebar tick appears at once); privacy page with the site header; footer with
   GitHub, X, LinkedIn, Instagram and The Skilled Guru, as a list and as icon buttons. `test:access` 45/45.
+
+### Moving to ember.theskilledguru.com
+
+**Plan:** the CNAME is live (Vercel: not misconfigured; HTTPS certificate issued; public checks pass on the new
+domain). The user made a GitHub OAuth app for the new domain. Set its client id and secret (entered by the user in a
+private prompt, never shown), `BETTER_AUTH_URL=https://ember.theskilledguru.com`, `CANONICAL_HOST` and `OLD_HOST` in
+Vercel production; redeploy; check the old address redirects and sign-in starts with the new app and callback.
+
+**Done:** Vercel production now has the new OAuth app's id and secret (checked: the sign-in start URL carries the new
+client id, without printing it), `BETTER_AUTH_URL=https://ember.theskilledguru.com`, `CANONICAL_HOST`, `OLD_HOST`.
+After the redeploy: sign-in sends GitHub `redirect_uri=https://ember.theskilledguru.com/api/auth/callback/github`; the
+old address answers 308 to the same path on the new domain; public checks 15/15 on the new domain. The full GitHub
+round trip needs a real sign-in by the user. The old OAuth app (vercel.app callback) is no longer used.
