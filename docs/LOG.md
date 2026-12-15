@@ -496,3 +496,25 @@ count, GitHub stars and a footer):**
   `vercel.app` address redirects to the new domain.
 - **Checks:** update `test:access` (strangers now read; signed-out home is the landing with no chapter text; manual
   ticks), build, lint, then deploy.
+
+**Done:**
+- **Access:** open to any GitHub account (`lib/allowlist.ts` removed; `validateUserInfo` only requires a GitHub
+  profile; `lib/access.ts` requires a `github` account row). `ALLOWED_GITHUB_IDS` is still set in Vercel but unused.
+- **Landing page** (`app/page.tsx`, `components/landing/*`): hero, four numbers from the book (1.2–1.4× on prompts,
+  464 tok/s for 16 users, $0.13 of GPU, 14 GB laptop), the engine with its README quick start typed in, six "what you
+  build" cards, how it was written, the contents with ticks, a last call, footer. Build output: `/` is a partial
+  prerender (static shell, revalidated hourly for the star count). Geist replaces Inter for the interface. Checked in
+  headless Chrome at 1440 and 390 px; fixed a phone overflow (the terminal widened its grid column) and the "how it
+  was written" grid.
+- **Visitor count:** `site_visitor` (uuid, first_seen) via `POST /api/visit`; a made-up id is not stored.
+- **Stars:** `lib/github.ts`; the engine repo is private, so the badge stays hidden until it is public.
+- **Ticks:** `MarkAsRead` button at the end of each chapter, `POST /api/progress/finished`; `saveProgress` no longer
+  touches `finished`. Production still has the 5 ticks set earlier by scrolling (left for the reader to clear).
+- **Also:** `/privacy` (what is stored), `robots.txt` (landing indexable, `/read/` not), `sitemap.xml`, a link preview
+  image, sign-out goes to `/`.
+- **Production database:** `db/visitors.sql` applied over Neon's HTTPS SQL endpoint (port 5432 is blocked on this
+  network today).
+- **Domain:** `ember.theskilledguru.com` added to the project (ownership already verified); waiting for the CNAME
+  `ember → ccfb827a29612621.vercel-dns-017.com` at the DNS host, then the GitHub OAuth callback, then
+  `BETTER_AUTH_URL`, `CANONICAL_HOST`, `OLD_HOST` and a redeploy.
+- **Checks:** build and lint clean; `test:access` 45/45 locally (port 3100); public-only checks 15/15 on the live site.
