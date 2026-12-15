@@ -565,3 +565,18 @@ round trip needs a real sign-in by the user. The old OAuth app (vercel.app callb
 - **User:** removed The Skilled Guru link from the footer. Sign-in test by the user: GitHub said the `redirect_uri` is
   not associated with the app (client id ending `…nwrp`): the app's callback URL in GitHub still has to be set to
   `https://ember.theskilledguru.com/api/auth/callback/github` (user, in GitHub; no redeploy needed).
+
+### Live counter panel (user: "something like instabox.sh's counters, for transparency")
+
+**Plan:** a public panel on the landing page, styled as a small device (dark in both themes, mono odometer digits
+with dim leading zeros, green status dots, corner screws), showing four totals from Postgres: **readers** (GitHub
+sign-ins), **visitors** (unique browsers), **chapters opened** (reader × chapter pairs) and **chapters finished**
+(ticks). Only totals: no names, no per-person data. `GET /api/stats` (public; cached at the CDN for 30 s so a busy page
+costs one query per 30 s); the panel fetches it after load, so the landing page stays static, and refreshes every 30 s
+while the tab is visible. Digits roll to new values. Test users (`test-*`) are never counted.
+- **Changed (user: "update every 1 hr is fine"):** no API route; the panel is rendered into the landing page from a
+  `"use cache"` + `cacheLife("hours")` query, so the numbers arrive with the page and Postgres is asked at most about
+  once an hour. The panel says when its numbers were taken. The header's visitor pill stays live (counted per visit).
+- **Done:** `LivePanel` (four rows, odometer digits that roll in when the panel scrolls into view, dim leading
+  zeros, corner screws, tick strip, pulsing status dot), "Last counted …" in the reader's own time zone, "Live" in the
+  header nav. Checked in light, dark and at phone width; `test:access` 45/45.

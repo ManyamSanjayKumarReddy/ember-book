@@ -30,6 +30,7 @@ export function LandingHeader({ stars, visitors, action }: { stars: React.ReactN
             ["/#engine", "The engine"],
             ["/#build", "What you build"],
             ["/#contents", "Contents"],
+            ["/#live", "Live"],
           ].map(([href, label]) => (
             <li key={href}>
               <a href={href} className="rounded-lg px-3.5 py-2 text-sm font-medium text-muted transition-colors duration-150 hover:bg-panel hover:text-ink">

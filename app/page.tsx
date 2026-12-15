@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Arrow } from "@/components/landing/Arrow";
 import { BookContents } from "@/components/landing/BookContents";
 import { GitHubStars } from "@/components/landing/GitHubStars";
+import { LivePanel } from "@/components/landing/LivePanel";
 import { Footer } from "@/components/landing/Footer";
 import { Reveal } from "@/components/landing/Reveal";
 import { SiteHeader } from "@/components/landing/SiteHeader";
@@ -195,6 +196,8 @@ export default async function Home() {
             </Suspense>
           </Reveal>
         </section>
+
+        <LivePanel />
 
         {/* Last call */}
         <section className="px-4 pb-24 pt-28">
