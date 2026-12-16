@@ -214,8 +214,8 @@ taken under), and doesn't hide the dead ends.
 - **Part V: Serving many users.** Several users in one pass over the weights, a paged KV cache, and a prefix cache of
   blocks shared by everyone.
 - **Part VI: Onto the GPU.** The engine on a rented GPU as a reference, a first GPU kernel of our own (attention for
-  every user at once), CUDA graphs and fused kernels, and 4-bit weights that make one user's decode 2.3× faster
-  than bf16.
+  every user at once), CUDA graphs and fused kernels, 4-bit weights that make one user's decode 2.3× faster
+  than bf16, and a scoreboard against vLLM on the same GPU (one user even, 128 users at 80%).
 - **Part VII: Where Ember goes next.** The rest of the GPU work, models that sleep and wake in milliseconds, several
   models sharing one GPU.
 

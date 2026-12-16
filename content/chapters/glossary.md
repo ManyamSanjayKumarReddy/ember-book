@@ -174,6 +174,14 @@ memory-bound). Only the matmuls, norms and SiLU are shared; RoPE, the KV cache w
 
 *Chapters 8, 17.*
 
+### Batched sampling on the GPU
+
+Picking every user's next token in a few operations over all logits rows at once, where the logits already are
+(penalties, temperature, top-k/top-p/min-p, then argmax or a draw), and copying only the chosen token ids to the CPU.
+Done one user at a time on the CPU, each 151,936-value row had to be copied first: most of a step with 128 users.
+
+*Chapter 21.*
+
 ### Benchmark conditions: thermal throttling, interleaving, best of N
 
 A laptop CPU slows itself down when it is **on battery** (power saving) or **hot** (thermal throttling, here
@@ -298,6 +306,14 @@ depend *only on the tokens before it*.
 
 *Chapters 2–4.*
 
+### cgroup CPU quota (containers)
+
+Linux containers limit CPU with *cgroups*. A quota (`cpu.max`, e.g. "400000 100000" = 4 CPUs) caps how much CPU
+time the container gets, while the machine still shows all its cores. A program that starts one thread per visible
+core then oversubscribes. Ember reads the quota and the CPU affinity; some platforms reserve CPUs without a quota.
+
+*Chapter 21.*
+
 ### Chat template
 
 Every chat model was trained on conversations formatted in one specific way, e.g.
@@ -306,6 +322,14 @@ program shipped with the model) turns a list of `{role, content}` messages into 
 The wrong format makes models noticeably worse.
 
 *Chapters 2–4.*
+
+### Choosing a kernel by timing it
+
+When two ways to compute the same thing win at different sizes on different GPUs, a fixed threshold fits only the
+GPU it was measured on. Instead, time both on the real input the first time a shape appears, keep the faster, and save
+the choice (like autotuning). Time them as they will run: inside a CUDA graph, without Python's launch overhead.
+
+*Chapter 21.*
 
 ### Chunked prefill
 
@@ -402,7 +426,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 21.*
+*Chapter 22.*
 
 ### Draft cost and fixed per-step costs
 
@@ -440,7 +464,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 21.*
+*Chapter 22.*
 
 ### Expected tokens per round
 
@@ -504,6 +528,15 @@ tensor starting at a multiple of the **alignment** (32 bytes by default).
 
 *Chapters 12–16.*
 
+### GIL (Global Interpreter Lock)
+
+CPython lets only one thread run Python code at any moment. A waiting thread gets its turn when the running one
+blocks (on the GPU, the network) or after a switch interval (5 ms by default). In a server with one thread for engine
+steps and one for HTTP, HTTP work done *during* a step makes the step longer; handing work over once per step avoids
+it.
+
+*Chapter 21.*
+
 ### GPTQ (error feedback)
 
 Quantizes a matrix one column at a time and moves each column's rounding error onto the columns not yet quantized,
@@ -564,7 +597,7 @@ otherwise you measure only how fast the CPU queued the work.
 One server holds several models; the GPU keeps the ones in use, and the rest wait in RAM, each moved in when a
 request for it arrives and the least recently used moved out when memory is short.
 
-*Chapter 21.*
+*Chapter 22.*
 
 ### Hybrid CPU, static vs dynamic scheduling
 
@@ -711,6 +744,14 @@ leave the process's memory immediately, so RAM holds one copy. They would simply
 
 *Chapter 15.*
 
+### Marlin (vLLM's 4-bit kernels)
+
+vLLM runs 4-bit checkpoints (AWQ, GPTQ) through Marlin, a hand-tuned CUDA kernel that keeps 4-bit weights packed in a
+layout made for the tensor cores and converts them with bit operations, several values per instruction. It keeps
+4-bit fast with many users at once, and it is the yardstick for Ember's own 4-bit kernels.
+
+*Chapter 21.*
+
 ### Matrix multiplication (matmul), "linear layer"
 
 The core operation: multiply a vector (or a stack of vectors) by a weight matrix. Almost all of the
@@ -799,6 +840,14 @@ fast bfloat16 math (Chapter 5).
 
 *Chapters 2–4.*
 
+### NVIDIA Container Toolkit and `--gpus`
+
+Docker on its own can't see a GPU. The NVIDIA Container Toolkit on the host passes the GPU and its driver into a
+container started with `docker run --gpus all`. The CUDA *libraries* travel inside the image (in the PyTorch wheel);
+only the *driver* comes from the host, so it must be new enough for the image's CUDA version.
+
+*Chapter 21.*
+
 ### Online softmax
 
 Softmax needs the maximum score (for stability) and the sum of exponentials before any output can be computed,
@@ -835,7 +884,7 @@ Copying a 4.7 GB model therefore takes ~0.2 s. *Pinned* (page-locked) RAM is mem
 swap out, so the GPU can read it directly at full speed. Ordinary RAM must first be copied into a pinned staging
 buffer, which makes the copy 2–3× slower.
 
-*Chapter 21.*
+*Chapter 22.*
 
 ### P-cores and E-cores (hybrid CPU)
 
@@ -866,7 +915,7 @@ change: int8 moved it by only +0.08%.
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
 
-*Chapter 21.*
+*Chapter 22.*
 
 ### Prefill vs decode
 
@@ -918,6 +967,16 @@ prompt, attention 4%, everything else 2%. Two guesses about caches turned out wr
 instruction mix instead.
 
 *Chapter 15.*
+
+### A prompt as rows (causal attention from per-row lengths)
+
+A decode step has one new token per user; each is a *row* with its own position, its own KV slot and its own length
+(how many positions it may see). A prompt chunk of T tokens is T such rows of one sequence, with lengths
+start+1..start+T. If every row's key and value are written before attention runs, row i reads exactly the positions
+up to its own, which is the causal mask, with no mask built at all. So one kernel and one CUDA graph per row count
+serve decode steps, prompt chunks, and batches mixing both.
+
+*Chapter 21.*
 
 ### Prompt, completion
 
@@ -1124,7 +1183,7 @@ keeps running. vLLM's sleep mode is opt-in and drops the KV cache. In Ember it i
 it off) and keeps the used KV pages in CPU RAM while the model sleeps; each conversation's pages go back to the GPU only
 when that conversation continues (KV-preserving sleep).
 
-*Chapter 21.*
+*Chapter 22.*
 
 ### SM, warp, thread block
 
@@ -1290,12 +1349,29 @@ Quantizing the output layer then means keeping two copies: the embedding as it w
 
 *Chapter 20.*
 
+### Tiled prompt attention (query tiles)
+
+Several consecutive rows of one prompt, with all the query heads that share a KV head, in one program: it loads each
+key and value once for the whole tile and does the math as one small matrix multiply on the tensor cores. Causality
+still comes from each row's own length. Tile shape and warp count must be measured on the GPU (one wrong warp count was
+29× slower).
+
+*Chapter 21.*
+
 ### Tiling / cache blocking
 
 Splitting a big matmul into small tiles that fit in the CPU cache, so data is reused while it's still
 close to the CPU instead of being fetched from RAM again. This is how BLAS libraries get their speed.
 
 *Chapters 10–11.*
+
+### Time per output token (TPOT) and p95
+
+TPOT is how long a user waits for each token after the first: (time of the last token − time of the first) / (tokens
+− 1). With many users the average hides the unlucky ones, so serving benchmarks report the **p95**: the value 95% of
+users do better than. (With 8 users, the p95 is simply the slowest one.)
+
+*Chapter 21.*
 
 ### Token, tokenizer, vocabulary
 
@@ -1332,12 +1408,20 @@ kernel on the CPU with numpy, slowly but exactly, which is how Chapter 18 was de
 
 *Chapter 18.*
 
+### Triton specialisation (why new shapes compile)
+
+Triton compiles a kernel again for each new combination of compile-time constants and of *kinds* of integer argument:
+equal to 1, a multiple of 16, or other. Compiling takes 0.5–2 s, so a server's warm-up must run every kind of shape it
+will meet, or keep such integers fixed (e.g. rounded up to a multiple of 16).
+
+*Chapter 21.*
+
 ### TTFT (time to first token)
 
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 21.*
+*Chapter 22.*
 
 ### Unpack once, then a library matmul
 
@@ -1371,7 +1455,7 @@ rate** is the fraction of guessed tokens the target agrees with. It decides the 
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 21.*
+*Chapter 22.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1403,7 +1487,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 21.*
+*Chapter 22.*
 
 ### Work stealing
 

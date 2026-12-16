@@ -3,7 +3,7 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **18 Python test files with 72 tests** and **15 Rust unit tests**. This appendix lists all of them: what
+Ember has **22 Python test files with 87 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
@@ -171,7 +171,7 @@ and bf16).
 | File | Test | Checks | Threshold | Chapter |
 |---|---|---|---|---|
 | `test_cuda_graphs.py` | `test_graph_path_matches` | the static-buffer graph step vs the eager kernel path vs per-user PyTorch, 1/3/5 users (padded to 1/4/8), across a block edge, with copy-on-write | same tokens, logits ≤ 1e-3 (measured ≤ 5.5e-5; on the L4 bit-identical) | 19 |
-| | `test_sizes` | batch sizes round up to the recorded graphs (3 → 4, 17 → 32); 65 has none | exact | 19 |
+| | `test_sizes` | batch sizes round up to the recorded graphs (3 → 4, 17 → 32); since Chapter 21 up to 128 sequences per graph, 129 has none | exact | 19, 21 |
 | `test_fused_ops.py` | `test_add_rms_norm`, `test_rope_kv_write`, `test_silu_mul` | each fused kernel against its PyTorch ops; KV writes land in the right block and slot and nothing else changes | float32 ≤ 1e-5 × scale; bf16 ≤ 1 step on < 1% of values (measured: bit-identical) | 19 |
 | | `test_model_fused_step` | fused step vs the unfused graph step vs per-user PyTorch, 1/3/5 users | same tokens, ≤ 1e-3 | 19 |
 | `test_gemv.py` | `test_matches_cublas` | our matrix-vector kernel vs float64, 9 shapes incl. lm_head and odd K, with and without bias | float32 ≤ 1e-5; bf16 ≤ 1.5× cuBLAS's error | 19 |
@@ -189,7 +189,25 @@ and bf16).
 `test_quantize4.py` checks an order, not a number. On real text, GPTQ overfit its calibration data (Chapter 20), so
 the test only says each calibrated method beats plain rounding on the inputs it was calibrated on.
 
-## B.12 Rust unit tests (`cargo test`)
+## B.12 Serving many users on the GPU (Chapter 21)
+
+| File | Test | Checks | Threshold | Chapter |
+|---|---|---|---|---|
+| `test_prompt_rows.py` | `test_rows_match_reference` | prompts and mixed batches as rows vs the old prompt path, 7 cases: two chunks, a shared prefix (copy-on-write), a chunk with 2 decoding users, all rows' logits, 70 rows padded to the 128-row graph, a tiled 130-row prompt, a 300-position conversation; eager and graph | same tokens, logits ≤ 1e-3 (measured ≤ 5.3e-5) | 21 |
+| `test_gpu_attention.py` | `test_splits` | attention split over positions into 1, 2, 4 and 16 parts (empty parts included), lengths 1–3,000, vs float64 | float32 2e-6 × score scale; bf16 one step relative | 21 |
+| | `test_prefill_tiled` | the tiled prompt kernel, every tile shape in use (8 × 16, 8 × 64, 16 × 32, 16 × 64), 1–300 rows, two sequences, GQA 6:1 and 7:1 | as above | 21 |
+| `test_batch_sampler.py` | `test_distributions_match` | the batched distributions vs the per-user sampler, row by row, mixed settings (greedy, penalty, temperature, top-k/top-p/min-p) | ≤ 1e-6 (measured 0; 6e-8 on the top-k-only path) | 21 |
+| | `test_greedy_tokens_and_valid_draws`, `test_seeded_rows_reproducible` | greedy tokens identical; every drawn token has probability > 0; seeded rows give the per-user sampler's tokens | exact | 21 |
+| | `test_seen_tokens_incremental`, `test_engine_matches_per_sequence_sampler` | the repetition-penalty mask kept on the device, updated step by step; 4 requests through the engine = model + per-user sampler alone, token for token | exact | 21 |
+| `test_cuda_graphs.py` | `test_fill_decode` | the fast decode-only input fill writes exactly the bytes of the general one, 1/3/40/128 users | exact | 21 |
+| `test_autotune_cache.py` | `test_round_trip`, `test_table` | tuning choices and the timed 4-bit choices survive a restart; another GPU's section is kept apart; a choice past the end of the settings list is ignored | exact | 21 |
+| `test_threads.py` | `test_quota`, `test_v1`, `test_detect` | the thread count respects a container's CPU quota (cgroup v2 and v1, fake files) and the CPU affinity | exact | 21 |
+| `test_q4_file.py` | `test_default_path` | the 4-bit file goes in `ember/` (so vLLM doesn't load it); the old name still loads | exact | 21 |
+
+The bf16 bars in `test_gpu_attention.py` are relative since Chapter 21: an error of one bf16 step for a value between
+2 and 4 (2⁻⁶) failed a flat bar of 1e-2, although the kernel was right.
+
+## B.13 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -209,7 +227,7 @@ the test only says each calibrated method beats plain rounding on the inputs it 
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.13 Tests that caught real bugs
+## B.14 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -227,10 +245,15 @@ Most tests passed the first time. The ones that didn't are the reason the princi
   limit after the tests had passed. Tests now use one fixed configuration.
 - **bf16 attention scores** (Chapter 18): the GPU check's bf16 bar (KL < 1e-2) failed at 0.23. Qwen2.5's scores reach
   1,676, where bf16 rounds by up to ±4; they are now kept in float32.
+- **A bar that assumed small values** (Chapter 21): the tiled prompt kernel's bf16 test failed by exactly one bf16
+  step (2⁻⁶) for an output between 2 and 4, against a flat 1e-2. The bar was wrong, not the kernel: bf16 bars are now
+  relative to the value. It only ran on the GPU, so the laptop never saw it.
+- **A crash only without a GPU** (Chapter 21): `test_q4_matmul` on the laptop passed, then failed at exit. The new
+  table of timed 4-bit choices asked for the GPU's name when saving. Saving now skips machines without a GPU.
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.14 This book's own site
+## B.15 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:

@@ -76,11 +76,16 @@ export const OUTLINE: OutlinePart[] = [
         label: "19",
       },
       { slug: "four-bit-on-the-gpu", title: "4-bit weights on the GPU", label: "20" },
+      {
+        slug: "serving-against-vllm",
+        title: "Many users on the GPU: a scoreboard against vLLM",
+        label: "21",
+      },
     ],
   },
   {
     title: "Part VII: Where Ember goes next",
-    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "21" }],
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "22" }],
   },
   {
     title: "Appendices",

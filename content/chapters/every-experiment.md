@@ -4,8 +4,8 @@ summary: Every experiment script in Ember's repository - the question it asked, 
 ---
 
 An **experiment** here is a script in `experiments/` that answers one question with a measurement. Tests (Appendix B)
-check that something is correct. Experiments decide what to build next. This appendix lists all 20 scripts in the
-order they were run, plus the 11 GPU check scripts in `gpu/` (Part VI), with the question, the setup, the headline result and the decision it led to. The chapters have
+check that something is correct. Experiments decide what to build next. This appendix lists all 21 scripts in the
+order they were run, plus the 15 GPU check scripts in `gpu/` (Part VI), with the question, the setup, the headline result and the decision it led to. The chapters have
 the full tables.
 
 A few measurements were made with short throwaway scripts that aren't in the repository. They're listed at the end.
@@ -266,6 +266,11 @@ results as `gpu/results/step<N>_*.json`, and each has its bars written in the bu
 | `gpu/check_q4mm2.py` | was unpacking the cost? (profile, kernel v2) | v1's matmuls 78% of the step; v2 halves them; 4-bit beats bf16 up to 16 users | 20 |
 | `gpu/check_q4b.py` | unpack once + cuBLAS; lm_head in 4 bits; the 4-bit file | crossover depends on L2 fit; lm_head +0.6% with calibration; file loads in 1.15 s, bit-identical | 20 |
 | `gpu/check_q4c.py` | the per-matrix rule, and why prompts are slow | 4-bit ≥ bf16 for 1–64 users (174.3 tok/s for one); prompts 29.5 ms idle (launches) | 20 |
+| `gpu/check_prompts.py` | prompts as rows through the fused, graph-recorded step | 512 tokens bf16 55.4 → 35.9 ms, kernels 1,950 → 322, idle 16.9 → 2.5 ms; 16 users + a new chunk 351 → 34 ms | 21 |
+| `gpu/check_attention.py` | attention split over positions; the tiled prompt kernel and its tile sweep | one user after 8,192 positions: 4-bit 43.5 → 143.9 tok/s; 16 rows × 64 keys × 8 warps 1.8× faster, with 4 warps 29× slower | 21 |
+| `gpu/scoreboard.py` | Ember against vLLM on the same L4, through HTTP (S1–S3) | first run: one user within 8%, 128 users 7–9× behind; after Steps 71–75 bf16 at 98% / 93% / 88% / 80% (1 / 8 / 32 / 128 users) | 21 |
+| `gpu/check_q4_batch.py` | 4-bit at 16–256 rows: our kernel (two tile sets) vs unpack + cuBLAS vs bf16, timed as graph replays | at 128 rows lm_head 4,130 → 2,817 µs (bf16 2,244); unpacking loses on big matrices; small ones' first numbers were launch time | 21 |
+| `experiments/host_overhead.py` (laptop) | what Ember's own Python adds per step, with the model replaced by a 10 ms sleep | 32 users: 2.3 ms engine alone, 5.2 ms through the server (the GIL), 3.3 ms with one hand-off per step | 21 |
 
 ## C.6 Throwaway measurements (not in the repository)
 

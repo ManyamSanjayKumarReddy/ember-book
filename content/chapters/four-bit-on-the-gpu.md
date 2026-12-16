@@ -343,5 +343,5 @@ steps (Chapter 19). Prompts are the next target: Chapter 19's methods applied to
 - Result: 4-bit is 2.31× bf16 for one user and faster for every batch size up to 64. Prompts are still 1.45× slower,
   mostly from launching kernels outside a graph.
 
-**Next:** Chapter 21 is the plan these steps belong to. The rest of Stage 9 is faster prompts on the GPU, the split
+**Next:** Chapter 21 does that: the rest of Stage 9 is faster prompts on the GPU, the split
 over positions for long conversations, an `ember:cuda` image, and the first scoreboard against vLLM on the same GPU.

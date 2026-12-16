@@ -622,3 +622,29 @@ while the tab is visible. Digits roll to new values. Test users (`test-*`) are n
   **C:** `int8_attribution.py`, a table of the 10 new GPU check scripts; counts 20 + 11.
 - **Checks:** build and lint clean (26 chapter pages); `test:access` all passed on port 3100 (69 checks; it needs
   `node --env-file=.env.local scripts/test-access.mjs`, since `npm run test:access` does not load `.env.local`).
+
+## 2026-12-16: Daily update 4: many users on the GPU, a scoreboard against vLLM (engine Steps 67–75)
+
+**Plan:**
+- **Chapter 21, "Many users on the GPU: a scoreboard against vLLM"** (Steps 67–75, 68b): prompts as rows, attention
+  split for long conversations and tiled prompt attention, `ember:cuda`, the scoreboard, batched sampling and the
+  prompt budget, the host work and the GIL, graphs up to 128 users, the bench's host copy, 4-bit chosen by timing, the
+  2.7 s first token (mid-serve compiling). Sources: engine BUILD_LOG Steps 67–75, CONCEPTS.md,
+  `gpu/results/step67…step75c_*.json`.
+- **The vision becomes Chapter 22** (headings 22.x, every reference, "Chapters 1–21"); the GPU scoreboard in 22.2, the
+  built list, the GPU plan, Stage 9 marked done, summary.
+- **Chapter 1, landing page:** Part VI text; stats ($4.86, "98% of vLLM for one user", build steps 75).
+- **Appendix A:** new terms from CONCEPTS.md. **B:** the new tests (22 files / 87 tests). **C:** 4 GPU scripts and
+  `host_overhead.py`.
+- **Checks:** build, lint, `test:access` on port 3100, then commit, push and `vercel deploy --prod`.
+
+**Done:**
+- **Chapter 21** (`serving-against-vllm.md`): 9 sections + summary; every number from the build log and results files.
+- **Chapter 22** (vision): renumbered; GPU scoreboard table (bf16 98% / 94% / 93% / 88% / 80% of vLLM), two "Built"
+  rows, GPU plan statuses (fused ops, attention, image built), Stage 9 ✅ on GPU, summary.
+- **Chapter 20's "Next"** now points to Chapter 21; references to the vision updated in Chapters 2, 8, 16, 17, 18
+  and the glossary.
+- **Landing page:** "98%" stat replaces "2.3×", "$4.86", 75 build steps, Part VI card; Chapter 1's Part VI line.
+- **Appendix A:** 177 terms (+10). **B:** B.12 for Chapter 21's tests, renumbered B.13–B.15, two more caught problems
+  (a bar that assumed small values; a crash only without a GPU). **C:** 21 + 15 scripts.
+- **Checks:** build and lint clean (27 chapter pages); `test:access` all passed on port 3100.
