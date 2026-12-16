@@ -4,8 +4,8 @@ summary: Every experiment script in Ember's repository - the question it asked, 
 ---
 
 An **experiment** here is a script in `experiments/` that answers one question with a measurement. Tests (Appendix B)
-check that something is correct. Experiments decide what to build next. This appendix lists all 19 scripts in the
-order they were run, plus the GPU check script in `gpu/` (Part VI), with the question, the setup, the headline result and the decision it led to. The chapters have
+check that something is correct. Experiments decide what to build next. This appendix lists all 20 scripts in the
+order they were run, plus the 11 GPU check scripts in `gpu/` (Part VI), with the question, the setup, the headline result and the decision it led to. The chapters have
 the full tables.
 
 A few measurements were made with short throwaway scripts that aren't in the repository. They're listed at the end.
@@ -76,6 +76,16 @@ A few measurements were made with short throwaway scripts that aren't in the rep
   - Larger k isn't always better.
 - **Decision:** an adaptive policy that picks k each round from measured costs, including k = 0. Measured interleaved,
   the n-gram policy met its goal; the draft-model policy guessed too much on chat (9.5 against 10.7 tok/s).
+
+### `int8_attribution.py`: was int8's speed-up the bytes or the kernel? (Chapter 6, run later)
+
+- **Setup:** Qwen2.5-0.5B, 2 threads, 64 tokens after a 128-token prompt, median of 3, one process: float32; int8
+  rebuilt as float32 on every call; PyTorch's built-in int8 kernel; our C++ kernel; today's default (whole layers in
+  Rust). Perplexity for float32 and int8. Run on 2026-12-16 on a busy laptop.
+- **Result:** 8.29 / 1.01 / 3.31 / **25.14** tok/s; our kernel reads at the same ~16 GB/s as float32, so its 3.03× is
+  the 3.1× fewer bytes. Perplexity +0.50%. The Rust default ran at 11.49 with 10 threads and 21–23 with 2–4.
+- **Decision:** storage sets the ceiling, the kernel reaches it (Chapter 6, §6.10). The Rust result exposed
+  oversubscription of the spinning pool on a busy machine (Chapter 14): to be fixed in a later step.
 
 ## C.2 Part IV: Rust and int8 prompts
 
@@ -241,6 +251,22 @@ A few measurements were made with short throwaway scripts that aren't in the rep
     for long single conversations.
 - **Cost:** ~2–2.5 minutes of L4 time per run, about $0.04.
 
+Every later GPU step has its own check script, run with `modal run gpu/modal_app.py::<name>`. Each saves its
+results as `gpu/results/step<N>_*.json`, and each has its bars written in the build log before the run.
+
+| Script | Question | Headline result | Chapter |
+|---|---|---|---|
+| `gpu/check_graphs.py` | do CUDA graphs give the same answers, and how much faster? | bit-identical to eager for 1–64 users; one user 33.6 → 65.3 tok/s | 19 |
+| `gpu/profile_step.py` | where do one user's 15 ms go? (and the padding check) | matmuls 12.37 ms (84%), 1,078 small kernels 1.94 ms, idle 0.13; padding 3→4, 12→16, 40→64 users pass | 19 |
+| `gpu/check_fused.py` | do the fused kernels match, and what do they save? | float32 ≤ 7.8e-5; kernels 1,220 → 261 per step; one user 73.4 tok/s | 19 |
+| `gpu/check_gemv.py` | can our matrix-vector kernel beat cuBLAS? | slower alone on big matrices, faster in the step: 75.9 vs 73.4 tok/s | 19 |
+| `gpu/check_q4.py` | 4-bit weights for one user: quality and speed | kernel at 73–98% of the bandwidth, 146.9 tok/s; plain rounding +11.8% perplexity (bar +8%: failed) | 20 |
+| `gpu/check_q4_quality.py` | which quantizer? | weighted search +4.7% (passes); GPTQ +8.4% (overfits) | 20 |
+| `gpu/check_q4mm.py` | 4-bit for several users with the tensor cores | 4 / 16 / 64 users at 0.77–0.81× bf16; a prompt 2.2× slower | 20 |
+| `gpu/check_q4mm2.py` | was unpacking the cost? (profile, kernel v2) | v1's matmuls 78% of the step; v2 halves them; 4-bit beats bf16 up to 16 users | 20 |
+| `gpu/check_q4b.py` | unpack once + cuBLAS; lm_head in 4 bits; the 4-bit file | crossover depends on L2 fit; lm_head +0.6% with calibration; file loads in 1.15 s, bit-identical | 20 |
+| `gpu/check_q4c.py` | the per-matrix rule, and why prompts are slow | 4-bit ≥ bf16 for 1–64 users (174.3 tok/s for one); prompts 29.5 ms idle (launches) | 20 |
+
 ## C.6 Throwaway measurements (not in the repository)
 
 These were short scripts in a scratch folder, run once for a specific question. Their results are in the build log
@@ -258,5 +284,5 @@ and the chapters:
 | group-128 kernel A/B | is the group-128 prompt kernel worth +0.44% perplexity? | 1.11–1.17×, under the 1.3× bar: dropped | 13 |
 | bf16 diagnosis on Qwen2.5-0.5B (CPU) | why is bf16 50× worse than Hugging Face's? | scores up to 1,676; float32 scores: KL 0.017 → 0.007 (HF 0.004) | 18 |
 | float32 kernel error vs score scale (GPU) | is the kernel's 1.1e-5 a bug? | 7e-7 / 4.7e-6 / 1.1e-5 at ×1 / ×4 / ×8; exact exp changed nothing: rounding, not a bug | 18 |
-| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.13 (the site) |
+| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.14 (the site) |
 | `OMP_WAIT_POLICY=PASSIVE` | are PyTorch's spinning threads stealing cores? | 4-bit PyTorch path 269 → 125 ms, but int8 110 → 173 ms: not a default | 13 |

@@ -580,3 +580,45 @@ while the tab is visible. Digits roll to new values. Test users (`test-*`) are n
 - **Done:** `LivePanel` (four rows, odometer digits that roll in when the panel scrolls into view, dim leading
   zeros, corner screws, tick strip, pulsing status dot), "Last counted …" in the reader's own time zone, "Live" in the
   header nav. Checked in light, dark and at phone width; `test:access` 45/45.
+
+---
+
+## 2026-12-16: Daily update 3: the GPU decode step and 4-bit weights (engine Steps 57–66, 64c), plus today's loose ends
+
+**Plan:**
+- **Two new chapters in Part VI** (Ch 18 covered 2 steps; these are 11):
+  - **Chapter 19, "Faster decode steps: CUDA graphs, a profile, fused kernels and our own matrix-vector kernel"**
+    (Steps 57–60): one user 33 → 76 tok/s in bf16.
+  - **Chapter 20, "4-bit weights on the GPU"** (Steps 61–66, 64c): a quality bar failed and then passed (+11.8% →
+    +4.7%), GPTQ overfitting, unpacking as the bottleneck, unpack-once-then-cuBLAS by matrix size, lm_head in 4 bits,
+    the saved file and `--quant q4`. One user 174 tok/s (2.3× bf16), ≥ bf16 at every batch size.
+  - Sources: engine BUILD_LOG Steps 57–66 and 64c, CONCEPTS.md, `gpu/results/step57…64c_*.json`. Every number checked.
+- **The vision chapter becomes Chapter 21** (headings 21.x, every reference to it, "Chapters 1–20"); its GPU plan
+  and status updated (F4/F5/F6 per the engine's VISION.md of today).
+- **Today's engine loose ends:** Chapter 6 gets the int8 attribution experiment (storage sets the ceiling, the
+  kernel reaches it); Chapter 14 a note on oversubscription (the spinning pool on a busy laptop).
+- **Chapter 1, Preface, landing page:** parts list, numbers (build steps 66, GPU spend, a 4-bit stat), Part VI card.
+- **Appendix A:** new terms from CONCEPTS.md (14). **B:** the new GPU test files. **C:** the new GPU check scripts and
+  `int8_attribution.py`.
+- **Checks:** build, lint, `test:access` on port 3100, then commit, push and `vercel deploy --prod`.
+
+**Done:**
+- **Chapter 19** (`faster-gpu-decode.md`): 6 sections + summary: where Ch 18 left one user; CUDA graphs (static
+  buffers, sizes 1–64, spare block for padding, bit-identical); the profile that adds up (1,078 small kernels, matmuls
+  at 83%); fusing (1,220 → 261 kernels; bf16 per-kernel bit-identical, whole model not: order of additions); our
+  matrix-vector kernel (the Triton-launcher measuring mistake; slower alone, faster in the step); where one user
+  stands (33 → 76 tok/s) and costs.
+- **Chapter 20** (`four-bit-on-the-gpu.md`): 9 sections + summary: format and one-user kernel; the failed bar (+11.8%);
+  the quantizers and GPTQ overfitting (found on the laptop first); the tensor-core kernel's miss; profile and v2;
+  unpack once + cuBLAS by L2 fit; lm_head in 4 bits; the file and `--quant q4`; final table (174.3 tok/s, ≥ bf16 for
+  1–64 users; prompts 1.45× slower, idle from launches) and costs ($2.14 in all).
+- **Vision → Chapter 21:** headings, every reference (Chapters 2, 8, 16, 17, 18, glossary), "Chapters 1–20", two
+  "Built" rows, GPU plan statuses, stage plan and summary.
+- **Chapter 6 §6.10** (int8 attribution) and a **Chapter 14** note on oversubscription, with summary bullets.
+- **Chapter 1, Preface, landing page:** parts list; build steps 66; stats "2.3×" (4-bit) and "$2.14"; Part VI card
+  text (kept at 6 cards so the 3-column grid stays even).
+- **Appendix A:** 167 terms (+13 from CONCEPTS.md; the group-wise entry extended). **B:** 18 files / 72 tests, new
+  B.11 for the GPU decode and 4-bit tests, renumbered B.12–B.14, one more caught problem (autotuning timeout).
+  **C:** `int8_attribution.py`, a table of the 10 new GPU check scripts; counts 20 + 11.
+- **Checks:** build and lint clean (26 chapter pages); `test:access` all passed on port 3100 (69 checks; it needs
+  `node --env-file=.env.local scripts/test-access.mjs`, since `npm run test:access` does not load `.env.local`).

@@ -81,7 +81,7 @@ Every chapter has the same shape:
 
 ## A living book
 
-The book is updated as the project continues. Parts V and VI are written this way, as the work happened: Part VI
-on the day the first GPU kernel ran. Part VII describes what comes next (the rest of the GPU work, models that sleep
+The book is updated as the project continues. Parts V and VI are written this way, as the work happened: each
+chapter of Part VI on the day its GPU kernels ran. Part VII describes what comes next (the rest of the GPU work, models that sleep
 and wake without losing their conversations, several models on one GPU), and its chapters will be written the same
 way, step by step.

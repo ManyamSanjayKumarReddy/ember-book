@@ -180,6 +180,14 @@ to sleep wake up for the next job.
 Together, the lean kernel and the spinning pool gave **+7%**, and Ember's clock was now close to llama.cpp's (1,831
 against 1,864 MHz). The remaining ~12% on AC was *per cycle*: llama.cpp did more per GHz in this run.
 
+**A cost found later (2026-12-16).** Spinning has a price when the laptop is *not* idle. With IntelliJ, a web dev
+server and Chrome busy (load average 7–9 on 12 logical CPUs), Qwen2.5-0.5B int8 decoded at **10.8 tok/s** through the
+Rust path with its default 10 threads, and at **21–23 tok/s** with 2–4 threads. This is **oversubscription**: more
+threads want to run than there are free cores, so the operating system takes turns. A job ends only when its *last*
+task ends, so one switched-out worker stalls the whole step while the others spin for nothing. On an idle laptop all 10
+cores help, because work stealing gives the slow E-cores fewer tasks. Making the pool cope with a busy machine is
+planned work, with a bar: no loss when idle, and no worse than 2 threads when busy.
+
 ## 14.5 One Rust call per token
 
 Where did a decode step's 114.6 ms go now?
@@ -250,7 +258,8 @@ Three habits came out of it, and they are the core of Appendix D:
 - Sampling the clock showed why: the CPU (Intel HWP) gave memory-bound-looking code and sleeping threads as little as
   920 MHz. Per GHz, Ember was within 2–4% of llama.cpp.
 - llama.cpp's threads spin. A spin-waiting pool in Rust (an epoch counter, atomic task numbers, sleep after 5 ms)
-  brought Ember's clock up to llama.cpp's.
+  brought Ember's clock up to llama.cpp's. On a busy laptop the same pool loses half its speed (oversubscription), a
+  weakness found later and still to fix.
 - One Rust call per token instead of 36 removed ~10 ms of overhead per step.
 - Result: ~3% ahead of llama.cpp on stable battery power, and level with it on AC (with the old kernel, in a run
   disturbed by a power change).

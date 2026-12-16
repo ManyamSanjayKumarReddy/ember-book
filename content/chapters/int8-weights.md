@@ -357,6 +357,27 @@ And the bigger model exposed the next weak spot. At ~45 tokens per second of pre
 waits ~45 s before the first word. Worse, the chat CLI and the server **re-processed the whole conversation on every
 turn**. That is exactly what prefix caching fixes, in Chapter 7.
 
+## 6.10 Looking back: the bytes or the kernel?
+
+Many steps later (2026-12-16), one question from this chapter was answered properly: was int8's 3× decode speed-up
+due to *storing* fewer bytes, or to *our kernel*? `experiments/int8_attribution.py` runs the same matmuls five ways in
+one process: Qwen2.5-0.5B, 2 threads, 64 tokens after a 128-token prompt, median of 3. B, C and D use exactly the same
+int8 numbers. The laptop was busy that day, so the numbers are best compared with each other, not with older tables.
+
+| | how the int8 matmul is done | weights | decode tok/s | vs float32 | GB/s read |
+|---|---|---|---|---|---|
+| A | float32 weights (PyTorch, MKL) | 1.98 GB | 8.29 | 1.00× | 16.4 |
+| B | int8 stored, rebuilt as float32 on every call | 0.63 GB | 1.01 | 0.12× | |
+| C | int8, PyTorch's built-in int8 kernel | 0.63 GB | 3.31 | 0.40× | 2.1 |
+| D | int8, **our AVX2 kernel** (6.5) | 0.64 GB | **25.14** | **3.03×** | 16.1 |
+
+Perplexity: float32 19.890, int8 19.990 (+0.50%, the same int8 numbers whichever kernel runs).
+
+**Storage sets the ceiling, the kernel reaches it.** D reads memory at the same ~16 GB/s as float32, so its 3.03× is
+exactly the 3.1× fewer bytes. Fewer bytes alone are worth nothing. Rebuilding the float copy on every call is 8× *slower*
+than float32, and PyTorch's own int8 kernel, not tuned for one row on this CPU, is 2.5× slower. The gain exists only
+when a kernel reads the int8 weights directly at full memory speed.
+
 ## Summary
 
 - Symmetric per-row int8: scale = max|w| / 127; error ≤ half a step; quantize while loading.
@@ -370,6 +391,8 @@ turn**. That is exactly what prefix caching fixes, in Chapter 7.
   (+37% on SmolLM2).
 - Test approximations with KL divergence and top-1 agreement over hundreds of tokens; near-ties flip harmlessly.
 - One thread per P-core: 2 threads beat 4 by 28%. Qwen2.5-0.5B decode: 9.4 → ~30 tok/s.
+- Looking back (6.10): the 3× is exactly the 3.1× fewer bytes, reached only because the kernel reads int8 at full
+  memory speed. Without such a kernel, int8 storage is 2.5–8× slower than float32.
 - Int8 fits Qwen2.5-1.5B in 1.78 GB: perplexity 10.37 vs 18.89, and better answers.
 
 **Next:** Chapter 7 stops re-reading the whole conversation every turn: prefix caching.

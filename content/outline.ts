@@ -70,11 +70,17 @@ export const OUTLINE: OutlinePart[] = [
         title: "Onto the GPU: a reference path and one attention kernel for all users",
         label: "18",
       },
+      {
+        slug: "faster-gpu-decode",
+        title: "Faster decode steps: CUDA graphs, a profile, fused kernels and our own matrix-vector kernel",
+        label: "19",
+      },
+      { slug: "four-bit-on-the-gpu", title: "4-bit weights on the GPU", label: "20" },
     ],
   },
   {
     title: "Part VII: Where Ember goes next",
-    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "19" }],
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "21" }],
   },
   {
     title: "Appendices",

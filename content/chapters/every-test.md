@@ -3,7 +3,7 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **11 Python test files with 53 tests** and **15 Rust unit tests**. This appendix lists all of them: what
+Ember has **18 Python test files with 72 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
@@ -21,9 +21,11 @@ Tests that need a model that isn't downloaded, the Rust module (`pip install ./r
 themselves** with a message rather than fail. Most run on SmolLM2-135M so they finish in seconds to a minute; a few
 use Qwen2.5-0.5B/1.5B or a GGUF file when present.
 
-GPU tests (Chapter 18) run on a rented GPU with `modal run gpu/modal_app.py::tests` (unit tests only, ~15 s) or
-`::check` (the model checks too, ~2.5 min). Without a GPU, `test_gpu_attention.py` runs the same kernel in Triton's
-interpreter on the CPU, except for bf16, which the interpreter gets wrong.
+GPU tests (Chapters 18–20) run on a rented GPU with `modal run gpu/modal_app.py::tests` (unit tests only) or
+`::check` (the model checks too, ~2.5 min). Without a GPU, every GPU test runs the same kernels in Triton's
+interpreter on the CPU, except for bf16 comparisons, which the interpreter gets wrong. On a GPU the tests use one fixed
+kernel configuration (`EMBER_AUTOTUNE=0`): autotuning every shape once made a test run hit Modal's 20-minute limit
+(Chapter 20).
 
 ## B.2 The principles
 
@@ -160,7 +162,34 @@ and 1.1e-5 at ×1, ×4 and ×8): rounding in long sums, not a bug. Two earlier, 
 
 The model-level GPU checks live in `gpu/check_reference.py` (Appendix C).
 
-## B.11 Rust unit tests (`cargo test`)
+## B.11 The GPU decode step and 4-bit weights (Chapters 19 and 20)
+
+Every kernel is checked against PyTorch or float64 on the same inputs, and every model-level test against the slower
+path the kernel replaces. All of them run on the laptop through Triton's interpreter (float32) and on the L4 (float32
+and bf16).
+
+| File | Test | Checks | Threshold | Chapter |
+|---|---|---|---|---|
+| `test_cuda_graphs.py` | `test_graph_path_matches` | the static-buffer graph step vs the eager kernel path vs per-user PyTorch, 1/3/5 users (padded to 1/4/8), across a block edge, with copy-on-write | same tokens, logits ≤ 1e-3 (measured ≤ 5.5e-5; on the L4 bit-identical) | 19 |
+| | `test_sizes` | batch sizes round up to the recorded graphs (3 → 4, 17 → 32); 65 has none | exact | 19 |
+| `test_fused_ops.py` | `test_add_rms_norm`, `test_rope_kv_write`, `test_silu_mul` | each fused kernel against its PyTorch ops; KV writes land in the right block and slot and nothing else changes | float32 ≤ 1e-5 × scale; bf16 ≤ 1 step on < 1% of values (measured: bit-identical) | 19 |
+| | `test_model_fused_step` | fused step vs the unfused graph step vs per-user PyTorch, 1/3/5 users | same tokens, ≤ 1e-3 | 19 |
+| `test_gemv.py` | `test_matches_cublas` | our matrix-vector kernel vs float64, 9 shapes incl. lm_head and odd K, with and without bias | float32 ≤ 1e-5; bf16 ≤ 1.5× cuBLAS's error | 19 |
+| | `test_rejects_bad_input`, `test_model_step` | bad shapes and dtypes refused; one user's step with and without the kernel | same tokens, ≤ 1e-3 | 19 |
+| `test_q4.py` | `test_format` | groups of 32/64/128: q in 0..15, every weight within half a step, a constant group exact, even k in the low nibble | half a step + fp16 rounding | 20 |
+| | `test_kernel`, `test_model_step` | the one-user 4-bit kernel vs float64 on the dequantized weights; the 4-bit graph step vs PyTorch on the same weights | as `test_gemv.py` | 20 |
+| `test_q4_matmul.py` | `test_kernel` | the tensor-core kernel for 2, 3, 16, 64, 300 rows, groups 16/32/128, with bias | float32 ≤ 1e-5 relative; bf16 ≤ 1.5× cuBLAS | 20 |
+| | `test_model` | a 300-token prompt and 3 users' decode steps in 4 bits vs PyTorch on the dequantized weights | same tokens, ≤ 1e-3 | 20 |
+| `test_quantize4.py` | `test_methods` | the quantizers on a synthetic matrix with uneven inputs: search ≤ plain rounding in weight error; every calibrated method ≤ plain rounding in output error, GPTQ ≥ 20% better | the stated order | 20 |
+| `test_q4_file.py` | `test_unpack` | unpacking to bf16 vs the reference dequantization | float32 ≤ 1e-6 relative; bf16 one step, ≥ 99% identical | 20 |
+| | `test_many_rows` | the per-matrix rule (unpack from 32 rows if the matrix fits in the L2, else from 256) and both paths vs float64 | ≤ 1e-5 relative | 20 |
+| | `test_lm_head` | `to_4bit(lm_head=True)`: lm_head becomes 4-bit, the tied embedding is untouched | logits ≤ 1e-3 vs the dequantized copy | 20 |
+| | `test_file` | quantize → save → load: bit-identical q, scales, minimums and logits; a file for another model is refused | exact | 20 |
+
+`test_quantize4.py` checks an order, not a number. On real text, GPTQ overfit its calibration data (Chapter 20), so
+the test only says each calibrated method beats plain rounding on the inputs it was calibrated on.
+
+## B.12 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -180,7 +209,7 @@ The model-level GPU checks live in `gpu/check_reference.py` (Appendix C).
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.12 Tests that caught real bugs
+## B.13 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -194,12 +223,14 @@ Most tests passed the first time. The ones that didn't are the reason the princi
   hang, were found by reading the code, not by a test.)
 - **A missing `.device`** (Chapter 18): the CPU tests, run before any GPU time was paid for, found that the model
   asked its embedding for its device, which the int8 and GGUF embeddings don't have.
+- **Tests that autotuned everything** (Chapter 20): ~400 kernel compilations made a GPU test run hit the 20-minute
+  limit after the tests had passed. Tests now use one fixed configuration.
 - **bf16 attention scores** (Chapter 18): the GPU check's bf16 bar (KL < 1e-2) failed at 0.23. Qwen2.5's scores reach
   1,676, where bf16 rounds by up to ±4; they are now kept in float32.
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.13 This book's own site
+## B.14 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:

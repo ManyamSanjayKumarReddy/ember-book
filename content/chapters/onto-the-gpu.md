@@ -36,7 +36,7 @@ in about 8 minutes of GPU time in total. The whole GPU part so far cost **$0.13*
 
 ## 18.1 Renting a GPU without losing the budget
 
-The laptop has no GPU, so the GPU stages run on a rented one. The rule from the vision (Chapter 19) applies: the price
+The laptop has no GPU, so the GPU stages run on a rented one. The rule from the vision (Chapter 21) applies: the price
 comes first, then the go-ahead.
 
 The choice was **Modal**, a *serverless* GPU service. A Python function is marked with the GPU it needs; `modal run`
@@ -293,9 +293,9 @@ results with the same online-softmax rescaling. The measurement now says when it
 One user at 33 tok/s is still only a third of what the L4's memory allows. The rest of each step is ~15 separate
 small kernels per layer (norms, matmuls, RoPE, SiLU, additions), all launched from Python. In order:
 
-1. **CUDA graphs:** record a whole decode step once and replay it with one launch.
+1. **CUDA graphs:** record a whole decode step once and replay it with one launch (Chapter 19).
 2. **4-bit weight kernels:** read the packed weights directly, 4× fewer bytes than bf16 (Chapter 13's idea, for a
-   very different memory system).
+   very different memory system; Chapter 20).
 3. **The split over positions** for long conversations.
 
 Then the first scoreboard runs against vLLM, after its price has been shown and agreed.
@@ -318,4 +318,4 @@ Then the first scoreboard runs against vLLM, after its price has been shown and 
 - Decode: 1 / 4 / 16 users at 33 / 127 / 464 tok/s, up to 7.5× faster. The kernel reads at 81–85% of the memory's
   speed with many users. A single long conversation needs FlashDecoding.
 
-**Next:** Chapter 19 is the plan these steps belong to: the scoreboard, the rest of the GPU stages, and sleep and wake.
+**Next:** Chapter 19 removes the launches with CUDA graphs, then finds and fixes what the GPU itself still wastes.

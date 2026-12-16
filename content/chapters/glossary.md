@@ -41,6 +41,14 @@ the low **nibble** (bits 0–3) and the high nibble (bits 4–7). Unpacking is t
 
 *Chapters 12–16.*
 
+### Achieved bandwidth
+
+For a kernel that mainly reads memory (like a matrix-vector product reading a weight matrix once): bytes it must read
+÷ its time. Compared with the GPU's peak (L4: 300 GB/s), it says how close the kernel is to the best possible: 90% is
+very good, 60% leaves room.
+
+*Chapters 19, 20.*
+
 ### Activations, outliers
 
 **Activations** are the intermediate values flowing through the model (as opposed to the fixed weights).
@@ -112,6 +120,14 @@ The scores become weights via softmax, and the output is the weighted mix of tho
 contents (values) of the best matches.
 
 *Chapters 2–4.*
+
+### Autotuning
+
+Trying several kernel settings (block sizes, number of warps, pipeline stages) on the real shapes and keeping the
+fastest. Triton's `@triton.autotune` does it on the first call for each new shape and remembers the winner; the
+timing flushes the L2 between runs. (Step 60.)
+
+*Chapters 19, 20.*
 
 ### AVX-VNNI, W8A8
 
@@ -265,6 +281,15 @@ prompt tokens were reused instead of computed (reported in the API's `usage.prom
 
 *Chapter 7.*
 
+### Calibration data; activation-aware rounding
+
+Some quantizers look at real inputs: a few thousand tokens of *calibration text* are run through the model and the
+inputs of every matrix are measured. A weight that multiplies large inputs must be rounded more carefully: weighting
+each column's rounding error by the mean square of its input (Step 62, "weighted search") cut Qwen2.5-1.5B's 4-bit
+loss from +11.8% to +4.7% perplexity. The calibration text must never be the evaluation text.
+
+*Chapter 20.*
+
 ### Causal (masking)
 
 A token may only attend to itself and **earlier** tokens, never later ones (it can't peek at the
@@ -329,7 +354,7 @@ A GPU feature that records a sequence of kernel launches once and replays it wit
 hundreds of small kernels; launching each separately costs a few microseconds of CPU time, which adds up to a large
 share of a fast decode step.
 
-*Chapters 18, 19.*
+*Chapters 18, 19, 21.*
 
 ### CUDA, kernel, launch
 
@@ -377,7 +402,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 19.*
+*Chapter 21.*
 
 ### Draft cost and fixed per-step costs
 
@@ -415,7 +440,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 19.*
+*Chapter 21.*
 
 ### Expected tokens per round
 
@@ -479,6 +504,15 @@ tensor starting at a multiple of the **alignment** (32 bytes by default).
 
 *Chapters 12–16.*
 
+### GPTQ (error feedback)
+
+Quantizes a matrix one column at a time and moves each column's rounding error onto the columns not yet quantized,
+in the way that cancels it best for the calibration inputs (it uses their x^T x and its inverse). Very good on inputs
+like the calibration text; with too little or unrepresentative text it *overfits* (Step 62: worse than plain rounding
+on held-out text).
+
+*Chapter 20.*
+
 ### GPU memory bandwidth
 
 How fast the GPU reads its own memory. The L4 has 24 GB of GDDR6 at ~300 GB/s, about 15× this laptop's RAM (~20
@@ -500,7 +534,13 @@ cache" idea as tiling.
 One scale per *group* of e.g. 32 weights instead of per row. More accurate, because one large weight
 only affects its own group. Used by llama.cpp's Q8_0 and Q4 formats (Chapters 12–16).
 
-*Chapter 6.*
+Each row of a weight matrix is cut into groups of G consecutive weights (Step 61: G = 32). Each group gets its own
+scale s and minimum m, so a group of small weights is not rounded as coarsely as a group of large ones. A weight is
+stored as an integer q from 0 to 15 (4 bits) with w ≈ q·s + m; s = (max − min) / 15. Smaller groups: better quality,
+more bytes for the scales (G = 32 with fp16 s and m: 4 + 32/32 = 5 bits per weight). In a dot product with x, a group
+contributes s·Σ(q·x) + m·Σx, so the kernel never needs to rebuild the weights.
+
+*Chapters 6, 20.*
 
 ### Hidden size (residual stream)
 
@@ -524,7 +564,7 @@ otherwise you measure only how fast the CPU queued the work.
 One server holds several models; the GPU keeps the ones in use, and the rest wait in RAM, each moved in when a
 request for it arrives and the least recently used moved out when memory is short.
 
-*Chapter 19.*
+*Chapter 21.*
 
 ### Hybrid CPU, static vs dynamic scheduling
 
@@ -590,6 +630,14 @@ C/C++/assembly.
 
 *Chapter 6.*
 
+### Kernel fusion on the GPU
+
+Doing several small operations in one kernel instead of one kernel each. `rms_norm` written as PyTorch ops is ~7
+kernels, each reading and writing the whole vector and each costing a few microseconds even inside a CUDA graph; one
+fused kernel reads the vector once and writes it once.
+
+*Chapter 19.*
+
 ### Kernel fusion, handoffs between thread pools
 
 Running several steps (norm, matmul, attention, ...) inside one kernel or one thread pool instead of one
@@ -613,6 +661,15 @@ Because each request has its own KV cache, RAM use grows with the number of user
 their contexts (Qwen-1.5B: ~57 KB/token, so 4 users × 4096 tokens ≈ 940 MB). This also limits batch size.
 
 *Chapter 8.*
+
+### L2 cache (GPU)
+
+A memory on the GPU chip shared by all SMs (L4: 48 MB), much faster than the main GPU memory. Data read recently may
+still be there. A weight matrix smaller than 48 MB, timed alone in a loop, is read from L2 after the first time and
+looks faster than memory allows (Step 58: "435 GB/s" on a 300 GB/s GPU). In a real decode step the 3 GB of weights
+pass through once, so they come from memory. Fair timing cycles through copies that together exceed the L2.
+
+*Chapters 19, 20.*
 
 ### Launch-bound
 
@@ -660,6 +717,14 @@ The core operation: multiply a vector (or a stack of vectors) by a weight matrix
 model's time is spent here (78–94%, Chapter 5). A **linear layer** is one weight matrix (plus an optional bias).
 
 *Chapters 2–4.*
+
+### Matrix-vector product (GEMV)
+
+A matmul where one side has a single row: one user's decode step multiplies one activation vector by each weight
+matrix. Every weight is read once and used for only one multiply-add, so the speed is set by memory bandwidth, not by
+arithmetic. Libraries tuned for big matmuls (GEMM) do not always reach full bandwidth on this shape.
+
+*Chapters 19, 20.*
 
 ### Memory bandwidth
 
@@ -743,6 +808,16 @@ and the scores are never stored. This is the core of FlashAttention and of decod
 
 *Chapter 18.*
 
+### Oversubscription (more busy threads than free cores)
+
+When the threads that want to run outnumber the free cores, the operating system takes turns: each thread runs
+for a few milliseconds, then waits. A spin-waiting pool is hit hardest, because a job ends only when its *last*
+task ends, and a worker that has been switched out holds everyone up while the others spin uselessly. Found on 2026-12-16 (Chapter 6, §6.10): on a busy laptop (load average ~8 on 12 logical CPUs), the Rust decode path with its
+default 10 threads ran at 10.8 tok/s; with 2–4 threads it ran at 21–23. On an idle machine all 10 cores help,
+because work stealing gives the slow E-cores fewer tasks.
+
+*Chapters 6, 14.*
+
 ### Paged KV cache (PagedAttention)
 
 Storing the KV cache in small fixed-size pages (e.g. 16 tokens each) handed out as a conversation grows, instead of
@@ -751,7 +826,7 @@ and pages can be shared (prefix caching), moved, or copied individually (only us
 Ember's version: one pool `[blocks, layers, 16, kv_heads, head_dim]`; each request keeps a *block table*, and position
 p lives in block `table[p // 16]`, slot `p % 16`. A plain cache is the special case of one big block.
 
-*Chapters 8, 17, 18, 19.*
+*Chapters 8, 17, 18, 21.*
 
 ### PCIe and pinned memory
 
@@ -760,7 +835,7 @@ Copying a 4.7 GB model therefore takes ~0.2 s. *Pinned* (page-locked) RAM is mem
 swap out, so the GPU can read it directly at full speed. Ordinary RAM must first be copied into a pinned staging
 buffer, which makes the copy 2–3× slower.
 
-*Chapter 19.*
+*Chapter 21.*
 
 ### P-cores and E-cores (hybrid CPU)
 
@@ -791,7 +866,7 @@ change: int8 moved it by only +0.08%.
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
 
-*Chapter 19.*
+*Chapter 21.*
 
 ### Prefill vs decode
 
@@ -819,6 +894,15 @@ A **prefix** is the beginning of a token list. The **longest common prefix** of 
 tokens they share from the start before they differ.
 
 *Chapter 7.*
+
+### Profiler: kernel time vs gaps
+
+A profiler records every kernel the GPU runs, with its start and end time. Adding up the kernel times of one decode
+step says how long the GPU was *working*; the step's wall time minus that sum is how long it sat *idle* (waiting for
+the CPU to launch the next kernel, or between kernels inside a graph). Group the kernels by kind (matmuls, attention,
+small element-wise ops) to see which kind to make faster. (Step 58; PyTorch's `torch.profiler`.)
+
+*Chapters 19, 20.*
 
 ### Profiling, overhead
 
@@ -866,6 +950,15 @@ bits. A "**Q4_K_M**" file mixes them: most tensors Q4_K, the most sensitive ones
 the output layer) Q6_K.
 
 *Chapters 12–16.*
+
+### Quantized checkpoint file
+
+Quantizing takes time (calibration and a search per group), so engines do it once and save the result: the packed
+integers, scales and minimums, plus metadata saying how they were made (group size, method) and for which model.
+Loading it skips both the work and the full-precision copy. GGUF files are one such format; ours is a safetensors file
+next to the model (Step 66).
+
+*Chapter 20.*
 
 ### Reference count and copy-on-write
 
@@ -1031,7 +1124,7 @@ keeps running. vLLM's sleep mode is opt-in and drops the KV cache. In Ember it i
 it off) and keeps the used KV pages in CPU RAM while the model sleeps; each conversation's pages go back to the GPU only
 when that conversation continues (KV-preserving sleep).
 
-*Chapter 19.*
+*Chapter 21.*
 
 ### SM, warp, thread block
 
@@ -1142,6 +1235,14 @@ asking the CPU what it supports (Chapter 16).
 
 *Chapters 12–16.*
 
+### Tensor cores and tl.dot
+
+Units in each SM that multiply small matrices (e.g. 16×16 by 16×16 in bf16) in one instruction, many times faster
+than ordinary multiply-adds. Triton uses them through `tl.dot`. A matrix-vector product (one row) cannot use them
+well; several users' rows, or a prompt's tokens, can (Step 63).
+
+*Chapter 20.*
+
 ### Testing against the reference
 
 The Python engine becomes the known-correct reference. Every Rust kernel must match it within a set
@@ -1180,6 +1281,14 @@ Batching raises **total** throughput and spreads waiting fairly (4 users all got
 alone.
 
 *Chapter 8.*
+
+### Tied embeddings
+
+Some models use one matrix for both ends: the embedding (token id → vector, reading one row per token) and the output
+layer, lm_head (vector → a score for every token, reading the whole matrix every step). Qwen2.5-1.5B and SmolLM2 do.
+Quantizing the output layer then means keeping two copies: the embedding as it was, lm_head in 4 bits (Step 65).
+
+*Chapter 20.*
 
 ### Tiling / cache blocking
 
@@ -1228,7 +1337,19 @@ kernel on the CPU with numpy, slowly but exactly, which is how Chapter 18 was de
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 19.*
+*Chapter 21.*
+
+### Unpack once, then a library matmul
+
+For many rows (a prompt, a big batch) a matmul is limited by arithmetic, not by reading the weights, and a 4-bit
+kernel that unpacks each tile of weights for every tile of rows repeats that work many times. Unpacking the whole
+matrix once into a bf16 *scratch buffer* (memory kept and reused, here one per matrix shape) and calling the library's
+matmul (cuBLAS) costs one extra write and read of the matrix but runs the arithmetic at full speed. For few rows the
+fused kernel wins (it reads only 4 bits per weight); engines switch between the two by the number of rows (Step 64b).
+The size of the matrix matters too: if the unpacked copy fits in the L2 cache, it is written to and read back from
+the cache, almost for free (Step 64c: from 32 rows for such matrices, from 256 for bigger ones).
+
+*Chapter 20.*
 
 ### unsafe
 
@@ -1250,7 +1371,7 @@ rate** is the fraction of guessed tokens the target agrees with. It decides the 
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 19.*
+*Chapter 21.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1282,7 +1403,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 19.*
+*Chapter 21.*
 
 ### Work stealing
 
