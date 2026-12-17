@@ -81,11 +81,16 @@ export const OUTLINE: OutlinePart[] = [
         title: "Many users on the GPU: a scoreboard against vLLM",
         label: "21",
       },
+      {
+        slug: "closing-the-gap",
+        title: "Closing the gap: small batches, async scheduling, and real code",
+        label: "22",
+      },
     ],
   },
   {
     title: "Part VII: Where Ember goes next",
-    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "22" }],
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "23" }],
   },
   {
     title: "Appendices",

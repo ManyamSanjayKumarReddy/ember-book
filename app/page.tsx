@@ -67,8 +67,8 @@ export default async function Home() {
           <div className="mx-auto grid max-w-6xl grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               ["1.2–1.4×", "faster than llama.cpp on prompts", "Same model files, same laptop CPU (Chapter 15)"],
-              ["98%", "of vLLM's speed for one user, same GPU", "bf16 on an L4; 80% with 128 users at once (Chapter 21)"],
-              ["$4.86", "of rented GPU time so far", "An L4 by the second, nothing left running"],
+              ["107%", "of vLLM's speed for one user, same GPU", "bf16 on an L4; 87% with 128 users at once (Chapter 22)"],
+              ["$8.48", "of rented GPU time so far", "An L4 by the second, nothing left running"],
               ["14 GB", "laptop, no GPU", "Where all of it started"],
             ].map(([big, what, note], i) => (
               <Reveal key={big} delay={i * 90} className="lift rounded-3xl border border-line bg-panel/60 p-5 sm:p-6">
@@ -235,7 +235,7 @@ export default async function Home() {
 }
 
 /** Steps in the engine's build log (docs/BUILD_LOG.md) so far. */
-const BUILD_STEPS = 75;
+const BUILD_STEPS = 80;
 
 const LOOP: [string, string][] = [
   ["Plan", "Write down what to build, why, and a prediction of the result, before any code."],
@@ -250,7 +250,7 @@ const BUILD = [
   { part: "Parts III and IV", slug: "four-bit-kernels", title: "Int8 and 4-bit models", text: "Quantized weights, read straight from llama.cpp's GGUF files, down to the bit." },
   { part: "Part IV", slug: "beating-llama-cpp-prompts", title: "Rust and SIMD kernels", text: "AVX2 and AVX-VNNI, a spin-waiting thread pool and an interleaved layout that beat llama.cpp on prompts." },
   { part: "Part V", slug: "many-users-paged-kv", title: "Many users at once", text: "One pass over the weights for everyone, a paged KV cache and a prefix cache of shared blocks." },
-  { part: "Part VI", slug: "onto-the-gpu", title: "Onto the GPU", text: "A rented L4 under a hard budget, Triton kernels debugged on a laptop, 4-bit weights, and a scoreboard against vLLM on the same GPU." },
+  { part: "Part VI", slug: "onto-the-gpu", title: "Onto the GPU", text: "A rented L4 under a hard budget, Triton kernels debugged on a laptop, 4-bit weights, and a scoreboard against vLLM and SGLang on the same GPU, synthetic and real code." },
 ];
 
 const big = "gap-2.5 rounded-2xl bg-ink px-6 py-3.5 text-paper shadow-[0_10px_30px_-12px_rgb(0_0_0/0.45)] hover:-translate-y-0.5";

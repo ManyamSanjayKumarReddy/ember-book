@@ -648,3 +648,36 @@ while the tab is visible. Digits roll to new values. Test users (`test-*`) are n
 - **Appendix A:** 177 terms (+10). **B:** B.12 for Chapter 21's tests, renumbered B.13–B.15, two more caught problems
   (a bar that assumed small values; a crash only without a GPU). **C:** 21 + 15 scripts.
 - **Checks:** build and lint clean (27 chapter pages); `test:access` all passed on port 3100.
+
+## 2026-12-17: Daily update 5: closing the gap, and real code (engine Steps 76–80e)
+
+**Plan:**
+- **Chapter 22, "Closing the gap: the 4-bit kernel at many rows, async scheduling, and a real-code test"** (Steps
+  76–79b, 80a–80e): the split-K 4-bit kernel and thin bf16 matmul for small batches, cheaper admission, the 4-bit
+  first start (456 → 50 s), lm_head padding, the sampling ablation (GPU sampling alone ~3.3× at 128 users), the
+  128-user slowdown that was the test client, async scheduling and the hidden sync, tinygemm (pre-shuffled int4),
+  S4 on real code and the prefix wait (350 → 797 tok/s), SGLang on the scoreboard. Sources: engine BUILD_LOG Steps
+  76–80e, CONCEPTS.md, `gpu/results/step76*…step80*`.
+- **The vision becomes Chapter 23** (headings, every reference, "Chapters 1–22"); scoreboard with SGLang and S4,
+  built list, GPU plan, summary.
+- **Chapter 21's "Next"**, Chapter 1, landing page: Part VI text; stats (spend $8.48, build steps 80).
+- **Appendix A:** new terms from CONCEPTS.md. **B:** new tests (`test_async`, `test_q4_tinygemm`, the prefix-wait
+  case). **C:** new GPU scripts (`diag128.py`, `ab80`, `sglang_score`).
+- **Checks:** build, lint, `test:access` on port 3100; then ask the user before `vercel deploy --prod`.
+
+**Done:**
+- **Chapter 22** (`closing-the-gap.md`): 8 sections + summary: split-K and the missed `I2F` guess; the 8-user step
+  already faster than vLLM on the GPU; shipped tuning (456 → 50 s), the 8,192 prompt budget, lm_head padding, the
+  sampling ablation (3.3×); the test-client "slowdown" and its control; async scheduling and the hidden sync
+  (+9–10%); tinygemm (8 users 9.2 → 6.9 ms); the real-code test and the prefix wait (350 → 797 tok/s); SGLang. Every
+  number from the engine's build log and `gpu/results/step76*…step80*`. The real-code test is named so as not to clash
+  with the vision's S4 (a sleeping model).
+- **Chapter 23** (vision): renumbered; scoreboard with SGLang and the real-code row (S1 now won; 4-bit at 32 / 128
+  users 64% / 60% of vLLM); two "Built" rows; three GPU plan rows (async built; Marlin-class kernel and long-context
+  attention next); stage 9 line; summary.
+- **References** to the vision updated in Chapters 2, 8, 16, 17, 18 and the glossary; Chapter 21's "Next".
+- **Landing page:** "107%" of vLLM for one user (87% at 128), "$8.48", 80 build steps, Part VI card; Chapter 1's
+  Part VI line.
+- **Appendix A:** 189 terms (+12 from CONCEPTS.md). **B:** 25 files / 94 tests, new B.13, renumbered B.14–B.16, two
+  more caught problems. **C:** 17 GPU scripts, six new rows.
+- **Checks:** build and lint clean; `test:access` all passed on port 3100 (71 checks).

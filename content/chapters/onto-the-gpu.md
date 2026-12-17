@@ -36,7 +36,7 @@ in about 8 minutes of GPU time in total. The whole GPU part so far cost **$0.13*
 
 ## 18.1 Renting a GPU without losing the budget
 
-The laptop has no GPU, so the GPU stages run on a rented one. The rule from the vision (Chapter 22) applies: the price
+The laptop has no GPU, so the GPU stages run on a rented one. The rule from the vision (Chapter 23) applies: the price
 comes first, then the go-ahead.
 
 The choice was **Modal**, a *serverless* GPU service. A Python function is marked with the GPU it needs; `modal run`

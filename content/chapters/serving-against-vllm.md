@@ -310,7 +310,7 @@ and Marlin is very good.
   because of the kernel's arithmetic.
 - bf16 is at 93% / 88% / 80% of vLLM for 8 / 32 / 128 users, and even for one user.
 
-**Next:** Chapter 22 is the plan these steps belong to. The next items:
+**Next:** Chapter 22 takes on what this chapter left:
 - the 4-bit kernel at 64–256 rows (Marlin's bit tricks);
 - a faster first 4-bit start (456 s of tuning);
 - the last ~1.5 ms per decode step at 8 users.

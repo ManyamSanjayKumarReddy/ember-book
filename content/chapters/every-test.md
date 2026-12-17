@@ -3,7 +3,7 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **22 Python test files with 87 tests** and **15 Rust unit tests**. This appendix lists all of them: what
+Ember has **25 Python test files with 94 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
@@ -207,7 +207,20 @@ the test only says each calibrated method beats plain rounding on the inputs it 
 The bf16 bars in `test_gpu_attention.py` are relative since Chapter 21: an error of one bf16 step for a value between
 2 and 4 (2⁻⁶) failed a flat bar of 1e-2, although the kernel was right.
 
-## B.13 Rust unit tests (`cargo test`)
+## B.13 Closing the gap on the GPU (Chapter 22)
+
+| File | Test | Checks | Threshold | Chapter |
+|---|---|---|---|---|
+| `test_small_gemm.py` | `test_kernel` | the thin matmul for 2–16 rows (`gemm_small`) vs float64 | float32 ≤ 1e-5 relative; bf16 ≤ 1.5× the reference's own error | 22 |
+| | `test_model` | decode steps of 3 and 5 users with it on vs off | float32: same tokens, ≤ 1e-3 (measured 3.1e-5 / 4.8e-5) | 22 |
+| `test_q4_matmul.py` | `test_kernel`, `test_model` | now also the split-K 4-bit kernel (SPLIT 2) for float32 and fp16, groups 16/32/64, with and without bias | as before | 22 |
+| `test_autotune_cache.py` | `test_defaults` | tuning choices shipped per GPU fill keys the user's own cache lacks; the user's own choices win; `EMBER_AUTOTUNE_DEFAULTS=0` ignores them | exact | 22 |
+| `test_async.py` | `test_async_matches_sync` | async scheduling on vs off, 11 cases: greedy, sampled, mixed `max_tokens`, repetition penalty, stop strings, `ignore_eos`, arrivals at once and staggered | identical text and finish reasons (the GPU run in float32) | 22 |
+| `test_q4_tinygemm.py` | `test_matrices` | tinygemm's pre-shuffled int4 layout vs the dequantised matrix in float64, every Qwen2.5-1.5B shape | ≤ 2.5× our kernel's error and < 1e-2 of max \|y\| (measured ~1.6×: its bf16 scales) | 22 |
+| | `test_model` | SmolLM in 4 bits, 32 users × 8 tokens, tinygemm on vs off | logits diff < 1.0, ≥ 75% same tokens | 22 |
+| `test_prefix_cache.py` | `test_admission_waits_for_shared_prefix` | three requests arrive together, two sharing 600 tokens: the second waits while the first reads them, then reuses them; the third (unrelated) is admitted at once; texts as when run alone | reuse ≥ 576 with the wait (measured 592), 0 without | 22 |
+
+## B.14 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -227,7 +240,7 @@ The bf16 bars in `test_gpu_attention.py` are relative since Chapter 21: an error
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.14 Tests that caught real bugs
+## B.15 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -250,10 +263,16 @@ Most tests passed the first time. The ones that didn't are the reason the princi
   relative to the value. It only ran on the GPU, so the laptop never saw it.
 - **A crash only without a GPU** (Chapter 21): `test_q4_matmul` on the laptop passed, then failed at exit. The new
   table of timed 4-bit choices asked for the GPU's name when saving. Saving now skips machines without a GPU.
+- **A test that relied on timing** (Chapter 22): after async scheduling, `test_running_requests_share_blocks` found the
+  second request not yet admitted. A chained step admits requests on the step after; nothing was wrong with the
+  output. The test now steps until the request is admitted.
+- **A near-tie in bf16** (Chapter 22): `test_async` on the L4 in bf16 gave different text for one case. A stopped
+  sequence's wasted row made one step's batch a row bigger, which picked another matmul kernel and flipped a near-tie.
+  The GPU run now uses float32, where it is exact.
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.15 This book's own site
+## B.16 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:

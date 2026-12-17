@@ -98,6 +98,16 @@ format as OpenAI's API, so existing apps and libraries work with it just by chan
 
 *Chapters 2–4.*
 
+### Async scheduling (overlapping the host and the GPU)
+
+A serving loop that waits for each step's sampled tokens on the host before it prepares the next step leaves the GPU
+idle while the host works (Ember at 8 users: ~2.4 ms per 13 ms step, Step 78). With async scheduling the sampled
+tokens stay on the GPU and are copied straight into the next step's inputs, so the next step starts at once, while
+the host turns the previous step's tokens into text and streams them. Stop checks then lag by one step. vLLM does
+this by default.
+
+*Chapter 22.*
+
 ### Attention heads, GQA (Grouped-Query Attention)
 
 Attention is split into several independent **heads** (e.g. 14 in Qwen-0.5B), each free to focus on
@@ -353,6 +363,15 @@ to 4096 (`--max-seq`). Every request has **its own** context window. See Chapter
 
 *Chapters 2–4.*
 
+### Control (in an experiment)
+
+A **control** is the same measurement on something you did not change, to tell your own effect from the setup's.
+Step 80a: Ember's second 128-user run was ~15% slower than its first. Running vLLM the same way showed vLLM slowed
+down just as much, so the cause had to be shared: the test client, not the engine. Without the control it would have
+looked like an Ember bug.
+
+*Chapter 22.*
+
 ### CPU cache (L1 / L2 / L3)
 
 Small, very fast memory inside the CPU that keeps recently used data. L1 is tiny and fastest; L3 is
@@ -379,6 +398,19 @@ hundreds of small kernels; launching each separately costs a few microseconds of
 share of a fast decode step.
 
 *Chapters 18, 19, 21.*
+
+### CUDA streams and events
+
+A **stream** is a queue of GPU work that runs in order, while the CPU (host) goes on. An **event** is a marker put
+in the queue; the host can ask whether the GPU has reached it, or wait for it. A copy to *pinned* (page-locked) host
+memory can be queued too (`non_blocking=True`). Async scheduling (Step 80b) queues step k+1 behind step k and
+waits only on the event after step k's token copy.
+
+A trap: `torch.tensor(values, device="cuda")` copies with a synchronisation that waits for everything already
+queued. A few such small tensors in the sampler would quietly turn async scheduling back into sync. They go through
+pinned memory with `non_blocking=True` instead (`batch_sampler._dev`).
+
+*Chapter 22.*
 
 ### CUDA, kernel, launch
 
@@ -426,7 +458,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 22.*
+*Chapter 23.*
 
 ### Draft cost and fixed per-step costs
 
@@ -464,7 +496,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 22.*
+*Chapter 23.*
 
 ### Expected tokens per round
 
@@ -597,6 +629,18 @@ otherwise you measure only how fast the CPU queued the work.
 One server holds several models; the GPU keeps the ones in use, and the rest wait in RAM, each moved in when a
 request for it arrives and the least recently used moved out when memory is short.
 
+*Chapter 23.*
+
+### HTTP keep-alive and connection pools
+
+Opening a TCP connection costs a round trip, so HTTP clients keep connections open ("keep-alive") and reuse them from
+a pool. A server closes idle ones after a few seconds (uvicorn: 5 s). Two things to know when benchmarking:
+- a request on a connection the server is closing at that moment fails (`ReadError`, Step 79b);
+- how a client hands out pooled connections can itself serialise requests. Step 80a: an httpx client reusing 128
+  connections sent 128 requests over 2.3 s instead of 0.35 s.
+
+A load test must not measure its own client. One way to make sure is a new client per run.
+
 *Chapter 22.*
 
 ### Hybrid CPU, static vs dynamic scheduling
@@ -631,6 +675,16 @@ instructions per 32 weights × 1 input, so only a quarter of the work was the mu
 per useful operation predicts speed well when a loop is compute-bound.
 
 *Chapter 15.*
+
+### Int-to-float by bit tricks
+
+Turning a 4-bit integer q into a float normally takes a conversion instruction (`I2F`), which the GPU runs at a
+fraction of the rate of a multiply-add. The trick (used by vLLM's Marlin): write q into the low bits of a float whose
+exponent makes the last bit worth exactly 1. For float32, the bits `0x4B000000 | q` are the number 2²³ + q exactly;
+subtract 2²³ and you have q, with an OR and a subtraction. For bf16, `0x4300 | q` is 128 + q; for fp16, `0x6400 | q`
+is 1024 + q. Step 76 measured it: correct, but not where our 4-bit kernel's time went.
+
+*Chapter 22.*
 
 ### int8, scale, symmetric per-channel quantization
 
@@ -867,6 +921,20 @@ because work stealing gives the slow E-cores fewer tasks.
 
 *Chapters 6, 14.*
 
+### Pageable vs pinned memory, and hidden syncs
+
+- **Pageable memory** is ordinary host memory that the OS may move. The GPU cannot copy from it directly, so a copy
+  from it goes through a staging buffer, and the call returns only when the copy is done. On a busy stream that means
+  waiting for **all work queued before it**.
+- **Pinned (page-locked) memory** stays put, so the GPU can copy from it on its own. `x.pin_memory().to("cuda",
+  non_blocking=True)` queues the copy and returns at once.
+- **Hidden syncs:** innocent-looking lines like `mask[rows, cols] = True` (the Python `True` becomes a CPU tensor
+  copied from pageable memory), `.item()`, `.tolist()`, or `torch.tensor(x, device="cuda")`.
+- **Finding them:** `torch.cuda.set_sync_debug_mode("warn")` warns at every synchronising call. Ember turns it on
+  after warm-up with `EMBER_SYNC_DEBUG=1` and prints each distinct call stack once.
+
+*Chapter 22.*
+
 ### Paged KV cache (PagedAttention)
 
 Storing the KV cache in small fixed-size pages (e.g. 16 tokens each) handed out as a conversation grows, instead of
@@ -884,7 +952,7 @@ Copying a 4.7 GB model therefore takes ~0.2 s. *Pinned* (page-locked) RAM is mem
 swap out, so the GPU can read it directly at full speed. Ordinary RAM must first be copied into a pinned staging
 buffer, which makes the copy 2–3× slower.
 
-*Chapter 22.*
+*Chapter 23.*
 
 ### P-cores and E-cores (hybrid CPU)
 
@@ -914,6 +982,16 @@ change: int8 moved it by only +0.08%.
 
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
+
+*Chapter 23.*
+
+### Pre-shuffled weight layouts (Marlin, tinygemm)
+
+Tensor cores read their operands in a fixed per-thread order ("fragments"). A kernel that loads weights in their
+natural row order has to shuffle them in registers or shared memory on every call. Marlin and PyTorch's tinygemm
+(`_convert_weight_to_int4pack`) shuffle the packed 4-bit weights into that order *once*, when the model loads. Each
+call then loads wide contiguous chunks and turns nibbles into half floats with a few bit operations, in place. The
+file format stays the same; only the in-memory copy changes.
 
 *Chapter 22.*
 
@@ -1135,6 +1213,15 @@ How the next token is picked from the probabilities:
 
 *Chapters 2–4.*
 
+### Scale after the dot (per-group scaling)
+
+A group-quantized weight is q·s + m. Instead of rebuilding every weight (one multiply-add per weight) and then
+multiplying, one can multiply x by the raw integers q (exact in 16 bits) group by group and scale only the small
+result: Σ x·(q·s + m) = s·Σ x·q + m·Σ x. Fewer operations per weight, but one scaling of the whole [rows × columns]
+result per group, and many tiny products. Step 76: slower than rebuilding the weights, at every size.
+
+*Chapter 22.*
+
 ### Scale granularity (how many values share one scale)
 
 Smaller groups follow the data more closely (more accurate) but cost a float multiply-add each time the scale
@@ -1167,6 +1254,16 @@ container, load the image and the model before the first useful work.
 
 *Chapter 18.*
 
+### Shipping tuned settings per GPU
+
+Autotuning picks each kernel's tile sizes by timing them on the GPU at hand; doing it for every shape at start-up can
+take minutes. Since the best settings depend only on the GPU model (and roughly on the compiler version), they can be
+measured once per GPU and shipped with the program; a machine with that GPU starts with them, and one with another
+GPU tunes as before. vLLM ships such tables for its fused-MoE kernels. Ember: `engine/autotune_defaults.json`
+(Step 77).
+
+*Chapter 22.*
+
 ### SIMD, AVX2, FMA, registers
 
 **SIMD** ("single instruction, multiple data") means one CPU instruction works on several numbers at
@@ -1183,7 +1280,7 @@ keeps running. vLLM's sleep mode is opt-in and drops the KV cache. In Ember it i
 it off) and keeps the used KV pages in CPU RAM while the model sleeps; each conversation's pages go back to the GPU only
 when that conversation continues (KV-preserving sleep).
 
-*Chapter 22.*
+*Chapter 23.*
 
 ### SM, warp, thread block
 
@@ -1262,6 +1359,16 @@ rescaling. Worth it for long contexts.
 
 *Chapter 18.*
 
+### Split-K for matrix multiplies
+
+A matmul's programs are usually one per tile of output columns. A matrix with few output columns and long rows
+(Qwen's `w_down`: 1,536 columns, rows of 8,960) then has too few programs to keep every SM busy, each walking a long
+row. Split-K cuts each row into S pieces done by S programs, each writing a partial sum; a small second step adds
+the S pieces. More programs, a little extra traffic for the partial sums. (The same idea as FlashDecoding's split over
+positions in attention.) Step 76: w_down at 16 rows in 4 bits 91 → 46 µs.
+
+*Chapter 22.*
+
 ### SSE (Server-Sent Events)
 
 The streaming format the API uses: the server keeps the HTTP connection open and sends one
@@ -1283,6 +1390,19 @@ One forward pass that advances *every* running request: decoding requests get 1 
 prefilling requests process a chunk of their prompt.
 
 *Chapter 8.*
+
+### Synthetic vs real workloads
+
+A synthetic benchmark (S1–S3: random text, fixed 128-token prompts) isolates one thing: the decode step, or prompt
+speed. Real use looks different:
+- a code assistant sends long prompts (several files, thousands of tokens);
+- many requests share most of that prompt (the same repository), so the prefix cache matters;
+- attention over long contexts costs more per token.
+
+S4 (Step 80d) is a workload like that: Ember's own source files as context, several users per repository, a
+different question each.
+
+*Chapter 22.*
 
 ### Target CPU: `native` vs a baseline like `x86-64-v3`
 
@@ -1308,6 +1428,15 @@ The Python engine becomes the known-correct reference. Every Rust kernel must ma
 tolerance, just as Python was checked against Hugging Face in Chapter 2.
 
 *Chapters 10–11.*
+
+### Thin matmul (2–16 rows)
+
+With a few users decoding, each matmul is a few rows of x times a big weight matrix: still limited by reading the
+weights once, like the 1-row matrix-vector product, but libraries pick general matmul kernels for it that reach less
+of the memory bandwidth. A kernel written for it pads the rows to the tensor cores' minimum (16) and streams the
+weights once (Step 78's `gemm_small`).
+
+*Chapter 22.*
 
 ### Thread pool, rayon, work stealing
 
@@ -1421,7 +1550,7 @@ will meet, or keep such integers fixed (e.g. rounded up to a multiple of 16).
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 22.*
+*Chapter 23.*
 
 ### Unpack once, then a library matmul
 
@@ -1455,7 +1584,7 @@ rate** is the fraction of guessed tokens the target agrees with. It decides the 
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 22.*
+*Chapter 23.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1487,7 +1616,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 22.*
+*Chapter 23.*
 
 ### Work stealing
 
