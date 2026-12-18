@@ -269,7 +269,7 @@ benchmarks."* A fair question. S1–S3 send random text in 128-token prompts. A 
 - **shared prefixes:** the prefix cache decides how much reading is skipped.
 
 So the scoreboard got a **real-code test** (named "S4 code" in `gpu/scoreboard.py`; not to be confused with the
-vision's S4, a sleeping model, Chapter 23):
+vision's S4, a sleeping model, Chapter 24):
 - the prompts are Ember's own `engine/*.py` files with a question appended;
 - 4 "repositories", each the files in its own order cut to ~6,000 tokens;
 - 32 users at once, 8 per repository, each with a different question (explain a flow, find bugs, write a test…);
@@ -369,7 +369,8 @@ Same tests, same L4 type, every server at its defaults:
   until a shared prefix is computed: 350 → 797 tok/s, reuse 28% → 87%.
 - SGLang is on the scoreboard: best on real code, behind at 128 users with its defaults.
 
-**Next:** Chapter 23 is the plan these steps belong to. The next items:
-- the real Marlin kernel, compiled as a CUDA extension, for 4-bit at 32–256 users;
-- decode attention tuned for long contexts, and letting requests that share a context start sooner;
-- then Stage 10: sleep and wake.
+**Next:** Chapter 23 takes on the two largest gaps left:
+- 4-bit at 32–256 users, with our own Marlin-style kernel written in CUDA;
+- the real-code test's slower decode steps and first token, measured before anything is changed.
+
+Chapter 24 is the plan all of these steps belong to.

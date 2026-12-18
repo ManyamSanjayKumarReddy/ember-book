@@ -5,7 +5,7 @@ summary: Every experiment script in Ember's repository - the question it asked, 
 
 An **experiment** here is a script in `experiments/` that answers one question with a measurement. Tests (Appendix B)
 check that something is correct. Experiments decide what to build next. This appendix lists all 21 scripts in the
-order they were run, plus the 17 GPU check scripts in `gpu/` (Part VI), with the question, the setup, the headline result and the decision it led to. The chapters have
+order they were run, plus the 19 GPU check scripts in `gpu/` (Part VI), with the question, the setup, the headline result and the decision it led to. The chapters have
 the full tables.
 
 A few measurements were made with short throwaway scripts that aren't in the repository. They're listed at the end.
@@ -277,6 +277,10 @@ results as `gpu/results/step<N>_*.json`, and each has its bars written in the bu
 | `modal_app.py::ab80` | async scheduling on vs off; per-step traces; the switch interval; PyTorch's sync debug mode | the GIL guess was wrong; sync debug found `mask[rows, cols] = True`; fixed, +9–10% at every load | 22 |
 | `gpu/scoreboard.py`, real-code test | Ember's own source as 6,000-token contexts, 32 users | 350 → 797 tok/s after holding requests for a shared prefix (vLLM 985) | 22 |
 | `modal_app.py::sglang_score` | SGLang through the same tests | best on real code (1,060 tok/s); 2,656 tok/s at 128 users with its defaults | 22 |
+| `gpu/check_marlin.py` + `modal_app.py::marlin82` | our CUDA 4-bit kernel per matrix, 16–256 rows, every configuration, against bf16 and the path before | big matrices 1.7–2.6× faster at 32–64 rows; loses at 256 rows; the timed choice keeps the faster path | 23 |
+| `modal_app.py::ab80` (`nomarlin`) | 4-bit S3 with our kernel on vs off | 32 users 2,272 → 3,265 tok/s, 128 users 3,241 → 3,782 | 23 |
+| `gpu/check_long.py` + `modal_app.py::long83` | decode attention for long shared contexts (splits × blocks per step × warps); the real-code prompt steps, profiled; the prompt kernel's tiles and loop | real-code shape 352 → 128 µs per layer; attention 41% of the last prompt step; the pipelined `for` loop slower everywhere | 23 |
+| `gpu/scoreboard.py` (Step 83) | Ember with Steps 82–83 against vLLM | real code bf16 1,036 vs 996, 4-bit 1,315 vs 1,299 tok/s; 4-bit 32 users 3,155 vs 3,431 | 23 |
 
 ## C.6 Throwaway measurements (not in the repository)
 
@@ -295,5 +299,5 @@ and the chapters:
 | group-128 kernel A/B | is the group-128 prompt kernel worth +0.44% perplexity? | 1.11–1.17×, under the 1.3× bar: dropped | 13 |
 | bf16 diagnosis on Qwen2.5-0.5B (CPU) | why is bf16 50× worse than Hugging Face's? | scores up to 1,676; float32 scores: KL 0.017 → 0.007 (HF 0.004) | 18 |
 | float32 kernel error vs score scale (GPU) | is the kernel's 1.1e-5 a bug? | 7e-7 / 4.7e-6 / 1.1e-5 at ×1 / ×4 / ×8; exact exp changed nothing: rounding, not a bug | 18 |
-| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.16 (the site) |
+| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.17 (the site) |
 | `OMP_WAIT_POLICY=PASSIVE` | are PyTorch's spinning threads stealing cores? | 4-bit PyTorch path 269 → 125 ms, but int8 110 → 173 ms: not a default | 13 |

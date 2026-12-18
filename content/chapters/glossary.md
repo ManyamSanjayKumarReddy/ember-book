@@ -458,7 +458,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 23.*
+*Chapter 24.*
 
 ### Draft cost and fixed per-step costs
 
@@ -496,7 +496,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 23.*
+*Chapter 24.*
 
 ### Expected tokens per round
 
@@ -629,7 +629,7 @@ otherwise you measure only how fast the CPU queued the work.
 One server holds several models; the GPU keeps the ones in use, and the rest wait in RAM, each moved in when a
 request for it arrives and the least recently used moved out when memory is short.
 
-*Chapter 23.*
+*Chapter 24.*
 
 ### HTTP keep-alive and connection pools
 
@@ -952,7 +952,7 @@ Copying a 4.7 GB model therefore takes ~0.2 s. *Pinned* (page-locked) RAM is mem
 swap out, so the GPU can read it directly at full speed. Ordinary RAM must first be copied into a pinned staging
 buffer, which makes the copy 2–3× slower.
 
-*Chapter 23.*
+*Chapter 24.*
 
 ### P-cores and E-cores (hybrid CPU)
 
@@ -983,7 +983,7 @@ change: int8 moved it by only +0.08%.
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
 
-*Chapter 23.*
+*Chapter 24.*
 
 ### Pre-shuffled weight layouts (Marlin, tinygemm)
 
@@ -1280,7 +1280,7 @@ keeps running. vLLM's sleep mode is opt-in and drops the KV cache. In Ember it i
 it off) and keeps the used KV pages in CPU RAM while the model sleeps; each conversation's pages go back to the GPU only
 when that conversation continues (KV-preserving sleep).
 
-*Chapter 23.*
+*Chapter 24.*
 
 ### SM, warp, thread block
 
@@ -1422,6 +1422,23 @@ well; several users' rows, or a prompt's tokens, can (Step 63).
 
 *Chapter 20.*
 
+### Tensor core instructions by hand: mma.sync, ldmatrix, cp.async
+
+Triton writes these for you; a CUDA kernel can use them directly (inline PTX), which is how Marlin works:
+- **`mma.sync.m16n8k16`**: one warp (32 threads) multiplies a 16×16 tile of A by a 16×8 tile of B and adds into a
+  16×8 tile of C, in bf16 or fp16 with float32 sums. No thread holds a whole tile: each holds a fixed piece of it
+  (a *fragment*), e.g. for B thread t holds the 4 values at column t/4, rows 2·(t%4), +1, +8, +9. The PTX manual
+  gives the map; a layout bug gives wrong numbers, not an error.
+- **`ldmatrix`**: loads 8×8 tiles from shared memory straight into that fragment order, one row address per thread.
+- **`cp.async`**: copies global memory to shared memory without passing through registers, and without waiting.
+  The kernel starts the copy for chunk c+2 and computes chunk c meanwhile (a *pipeline* of 2–4 *stages*);
+  `cp.async.wait_group` waits only for the oldest chunk.
+- **Pre-shuffled + in-register unpacking:** if the 4-bit weights are stored in fragment order, each thread loads its
+  own 16 bytes with one wide load and turns them into B fragments with a few bit operations
+  (`(w >> 4i) & 0x000F000F | 0x43004300` is two bf16 values 128 + q).
+
+*Chapter 23.*
+
 ### Testing against the reference
 
 The Python engine becomes the known-correct reference. Every Rust kernel must match it within a set
@@ -1550,7 +1567,7 @@ will meet, or keep such integers fixed (e.g. rounded up to a multiple of 16).
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 23.*
+*Chapter 24.*
 
 ### Unpack once, then a library matmul
 
@@ -1584,7 +1601,7 @@ rate** is the fraction of guessed tokens the target agrees with. It decides the 
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 23.*
+*Chapter 24.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1616,7 +1633,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 23.*
+*Chapter 24.*
 
 ### Work stealing
 

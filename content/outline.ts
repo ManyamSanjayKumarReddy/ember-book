@@ -86,11 +86,16 @@ export const OUTLINE: OutlinePart[] = [
         title: "Closing the gap: small batches, async scheduling, and real code",
         label: "22",
       },
+      {
+        slug: "our-own-cuda-kernel",
+        title: "Our own CUDA kernel, and long contexts",
+        label: "23",
+      },
     ],
   },
   {
     title: "Part VII: Where Ember goes next",
-    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "23" }],
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "24" }],
   },
   {
     title: "Appendices",

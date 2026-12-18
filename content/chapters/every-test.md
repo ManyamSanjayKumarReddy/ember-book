@@ -3,7 +3,7 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **25 Python test files with 94 tests** and **15 Rust unit tests**. This appendix lists all of them: what
+Ember has **26 Python test files with 98 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
@@ -220,7 +220,18 @@ The bf16 bars in `test_gpu_attention.py` are relative since Chapter 21: an error
 | | `test_model` | SmolLM in 4 bits, 32 users × 8 tokens, tinygemm on vs off | logits diff < 1.0, ≥ 75% same tokens | 22 |
 | `test_prefix_cache.py` | `test_admission_waits_for_shared_prefix` | three requests arrive together, two sharing 600 tokens: the second waits while the first reads them, then reuses them; the third (unrelated) is admitted at once; texts as when run alone | reuse ≥ 576 with the wait (measured 592), 0 without | 22 |
 
-## B.14 Rust unit tests (`cargo test`)
+## B.14 Our own CUDA kernel, and long contexts (Chapter 23)
+
+| File | Test | Checks | Threshold | Chapter |
+|---|---|---|---|---|
+| `test_q4_marlin.py` | `test_layout` | the shuffled weights decoded back with a map written from the PTX manual's fragment table (not by inverting the shuffle) | exact; a planted swap of a register's two halves fails | 23 |
+| | `test_emulated_kernel` | a NumPy model of every thread (bit-trick unpacking, `mma`, scale after the dot), every configuration, split 1 and 2, against a plain matmul | float32 ≤ 1e-5 relative | 23 |
+| | `test_gpu_matrices` | the CUDA kernel vs the dequantised matrix in float64: 7 Qwen shapes, 1–257 rows, with and without bias, every configuration and split | ≤ the unpack path's error and < 5e-3 of max \|y\| (measured 2.6–3.5e-3) | 23 |
+| | `test_gpu_model` | SmolLM in 4 bits, 128 sequences, kernel on vs off, each against a float32 run of the same weights; graph vs eager | mean \|logit diff\| ≤ 1.1× off's (0.1289 vs 0.1312), same top token ≥ off's − 2%; graph = eager (0.000); the kernel must have run | 23 |
+| `test_gpu_attention.py` | `test_splits` | decode attention now also with 2 and 4 KV blocks per loop step (NB) | as before | 23 |
+| `test_q4_tinygemm.py` | `test_model` | each mode now records its own CUDA graph | as before | 23 |
+
+## B.15 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -240,7 +251,7 @@ The bf16 bars in `test_gpu_attention.py` are relative since Chapter 21: an error
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.15 Tests that caught real bugs
+## B.16 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -269,10 +280,16 @@ Most tests passed the first time. The ones that didn't are the reason the princi
 - **A near-tie in bf16** (Chapter 22): `test_async` on the L4 in bf16 gave different text for one case. A stopped
   sequence's wasted row made one step's batch a row bigger, which picked another matmul kernel and flipped a near-tie.
   The GPU run now uses float32, where it is exact.
+- **A test that never ran the kernel** (Chapter 23): the 4-bit CUDA kernel's model test reported a difference of
+  exactly 0.000. A call counter showed the kernel ran 0 times: a CUDA graph recorded with it off was replayed with it
+  on. Each mode now records its own graph, and the test fails if the kernel's counter is zero.
+- **A kernel that wasn't deterministic** (Chapter 23): the same step, eager and from a graph, differed by 0.38 in the
+  logits with the new kernel. Split-K added partial sums with float32 atomics in an order that changes between runs.
+  The splits now write separate slices, added in a fixed order: 0.000.
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.16 This book's own site
+## B.17 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:

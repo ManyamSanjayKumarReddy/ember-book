@@ -681,3 +681,34 @@ while the tab is visible. Digits roll to new values. Test users (`test-*`) are n
 - **Appendix A:** 189 terms (+12 from CONCEPTS.md). **B:** 25 files / 94 tests, new B.13, renumbered B.14–B.16, two
   more caught problems. **C:** 17 GPU scripts, six new rows.
 - **Checks:** build and lint clean; `test:access` all passed on port 3100 (71 checks).
+
+## 2026-12-18: Daily update 6: our own 4-bit CUDA kernel, and long contexts (engine Steps 81–83)
+
+**Plan:**
+- **Chapter 23, "Our own CUDA kernel, and long contexts"** (Steps 81–83): the loose ends; a Marlin-style 4-bit kernel
+  written by hand in CUDA (mma.sync, ldmatrix, cp.async, nibble-to-bf16 trick, scale after the dot in float32,
+  deterministic split-K), its checks (NumPy model of the fragment map, the two bugs the tests found), the per-matrix
+  table and S3 4-bit (+40% at 32 users, +14% at 128); the code test's gaps measured first (decode splits 352 → 128 µs,
+  the prompt kernel's `for` loop that was slower); the scoreboard's two failures (FlashInfer's missing `curand.h`,
+  the shuffle's 1.74 GiB) and the end result: Ember ahead of vLLM on real code in bf16 and 4-bit. Sources: engine
+  BUILD_LOG Steps 81–83, CONCEPTS.md, `gpu/results/step82*`, `step83*`.
+- **The vision becomes Chapter 24** (headings, every reference, "Chapters 1–23"): scoreboard, built list, GPU plan
+  rows, stage line, summary.
+- **Chapter 22's "Next"**, Chapter 1's Part VI line, landing page (spend $10.22, 83 build steps).
+- **Appendix A:** the new CONCEPTS term. **B:** `test_q4_marlin`, `test_splits` with NB, the two caught problems.
+  **C:** `check_marlin.py`, `check_long.py`, `marlin82`, `long83`.
+- **Checks:** build, lint, `test:access` on port 3100; then deploy (the user asked to complete the book today).
+
+**Done:**
+- **Chapter 23** (`our-own-cuda-kernel.md`): 9 sections + summary: loose ends; why CUDA; the design (fragments, the
+  nibble trick, scale after the dot, cp.async pipeline, split-K, timed choice); layout checked on the laptop; the two
+  bugs the tests found and the float32 bar; per-matrix and S3 4-bit results; decode attention for long shared
+  contexts (352 → 128 µs); the prompt `for` loop that was slower; the scoreboard's two failures and the result (real
+  code ahead of vLLM in bf16 1,036 vs 996 and 4-bit 1,315 vs 1,299). Every number from the engine's build log and
+  `gpu/results/step82*`, `step83*`.
+- **Chapter 24** (vision): renumbered; scoreboard (bf16 S3 and real code from Step 83, 4-bit line), built row, GPU plan
+  rows, stage 9 line, summary. References updated in Chapters 2, 8, 16, 17, 18, 22 and the glossary.
+- **Landing page:** "$10.22", 83 build steps, Part VI card, first stat's note; Chapter 1's Part VI line.
+- **Appendix A:** 190 terms (+1). **B:** 26 files / 98 tests, new B.14, renumbered B.15–B.17, two more caught
+  problems. **C:** 19 GPU scripts, four new rows.
+- **Checks:** build and lint clean; `test:access` all passed on port 3100 (72 checks); server stopped by pid.

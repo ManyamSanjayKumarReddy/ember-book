@@ -372,4 +372,4 @@ This chapter will be updated with the results.
 - Speed is still to be measured, with the bars set in advance.
 
 **Next:** Chapter 18 takes the engine onto a rented GPU, where the paged KV pool from this chapter is read by one
-attention kernel for all users. Chapter 23 is the plan all of this belongs to.
+attention kernel for all users. Chapter 24 is the plan all of this belongs to.
