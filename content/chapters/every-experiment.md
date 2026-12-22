@@ -5,7 +5,7 @@ summary: Every experiment script in Ember's repository - the question it asked, 
 
 An **experiment** here is a script in `experiments/` that answers one question with a measurement. Tests (Appendix B)
 check that something is correct. Experiments decide what to build next. This appendix lists all 21 scripts in the
-order they were run, plus the 19 GPU check scripts in `gpu/` (Part VI), with the question, the setup, the headline result and the decision it led to. The chapters have
+order they were run, plus the GPU check scripts in `gpu/` (Part VI), with the question, the setup, the headline result and the decision it led to. The chapters have
 the full tables.
 
 A few measurements were made with short throwaway scripts that aren't in the repository. They're listed at the end.
@@ -290,6 +290,13 @@ Chapter 24 with `gpu/ibox.sh run <name>`, on instabox). Each saves its results a
 | `gpu/round86c.py` (Step 88) | fused sampling, group sums, a cap on prompt tokens per step | ~4,360 → ~4,630 tok/s; the cap: longest pause ~480 → ~160–210 ms for ~4% throughput | 24 |
 | `gpu/check_marlin89.py` | the 4-bit kernel with scales folded in, 8-warp tiles, loading ahead | lm_head at 128 rows 2,206 → 1,323 µs | 24 |
 | `gpu/scoreboard.py` (Step 89) | Ember with Steps 84–89 against vLLM | bf16 128 users 4,379 vs 4,226; 4-bit 5,115 vs 5,216 tok/s | 24 |
+| `gpu/sleep90.py` | the link's speed, memory exchanged behind the same address, what a model holds, vLLM's sleep mode | 12.3 GB/s; same address works, 1–3 ms; three 4-bit layouts; vLLM wakes in 0.22 s | 25 |
+| `gpu/sleep91.py`, `gpu/sleep92.py` | weights, then conversations, through a sleep | 1.5B 4-bit 141 ms (vLLM 233); 8,000-token chat 170 ms (vLLM 784) | 25 |
+| `gpu/spill93b.py`, `gpu/serve93c.py` | what sleep mode costs a server that never sleeps | −4.9% → 0.0% at 128 users | 25 |
+| `gpu/pool94.py`, `gpu/serve94.py` | switching models, two busy models with room for one | switch 163 ms; −8% total speed | 25 |
+| `experiments/cpu_sleep.py`, `gpu/sleep95.py` | sleep on a CPU; deep sleep on the GPU | laptop 246–292 ms; deep sleep 211–215 ms from the page cache, seconds from a cold disk | 25 |
+| `gpu/wake95b.py` | the 7B's wake, and memory pieces of 64, 128 and 256 MB | 7B 527–530 ms (vLLM 708); 256 MB pieces win back 13–15 ms | 25 |
+| `gpu/sleepboard.py` | S4–S7 against vLLM and Ollama | §25.7 | 25 |
 
 ## C.6 Throwaway measurements (not in the repository)
 
@@ -308,5 +315,5 @@ and the chapters:
 | group-128 kernel A/B | is the group-128 prompt kernel worth +0.44% perplexity? | 1.11–1.17×, under the 1.3× bar: dropped | 13 |
 | bf16 diagnosis on Qwen2.5-0.5B (CPU) | why is bf16 50× worse than Hugging Face's? | scores up to 1,676; float32 scores: KL 0.017 → 0.007 (HF 0.004) | 18 |
 | float32 kernel error vs score scale (GPU) | is the kernel's 1.1e-5 a bug? | 7e-7 / 4.7e-6 / 1.1e-5 at ×1 / ×4 / ×8; exact exp changed nothing: rounding, not a bug | 18 |
-| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.17 (the site) |
+| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.19 (the site) |
 | `OMP_WAIT_POLICY=PASSIVE` | are PyTorch's spinning threads stealing cores? | 4-bit PyTorch path 269 → 125 ms, but int8 110 → 173 ms: not a default | 13 |

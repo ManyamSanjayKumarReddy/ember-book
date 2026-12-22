@@ -269,7 +269,7 @@ benchmarks."* A fair question. S1–S3 send random text in 128-token prompts. A 
 - **shared prefixes:** the prefix cache decides how much reading is skipped.
 
 So the scoreboard got a **real-code test** (named "S4 code" in `gpu/scoreboard.py`; not to be confused with the
-vision's S4, a sleeping model, Chapter 25):
+vision's S4, a sleeping model, Chapter 26):
 - the prompts are Ember's own `engine/*.py` files with a question appended;
 - 4 "repositories", each the files in its own order cut to ~6,000 tokens;
 - 32 users at once, 8 per repository, each with a different question (explain a flow, find bugs, write a test…);
@@ -373,4 +373,4 @@ Same tests, same L4 type, every server at its defaults:
 - 4-bit at 32–256 users, with our own Marlin-style kernel written in CUDA;
 - the real-code test's slower decode steps and first token, measured before anything is changed.
 
-Chapter 25 is the plan all of these steps belong to.
+Chapter 26 is the plan all of these steps belong to.

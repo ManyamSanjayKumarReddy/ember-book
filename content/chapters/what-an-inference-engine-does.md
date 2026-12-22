@@ -217,8 +217,9 @@ taken under), and doesn't hide the dead ends.
   every user at once), CUDA graphs and fused kernels, 4-bit weights that make one user's decode 2.3× faster
   than bf16, async scheduling, a 4-bit kernel of our own in CUDA, and a scoreboard against vLLM and SGLang on the
   same GPU, on synthetic requests and on real code (in bf16 ahead of vLLM from 1 to 128 users).
-- **Part VII: Where Ember goes next.** The rest of the GPU work, models that sleep and wake in milliseconds, several
-  models sharing one GPU.
+- **Part VII: Many models.** Models that sleep when idle and wake in a fraction of a second with their conversations
+  intact, several models sharing one GPU, and a scoreboard against vLLM and Ollama.
+- **Part VIII: Where Ember goes next.** The vision, what is won and lost so far, and the plan to a first release.
 
 ## Summary
 

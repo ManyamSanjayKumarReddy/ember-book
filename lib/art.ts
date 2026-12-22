@@ -25,7 +25,8 @@ const PARTS: [string, StaticImageData][] = [
   ["Part IV:", circuit],
   ["Part V:", cache],
   ["Part VI:", cores],
-  ["Part VII:", hills],
+  ["Part VII:", night],
+  ["Part VIII:", hills],
   ["Appendices", smoke],
 ];
 const CHAPTERS: Record<string, StaticImageData> = {

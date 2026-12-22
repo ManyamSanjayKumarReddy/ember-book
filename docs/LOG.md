@@ -785,3 +785,14 @@ live totals; the header's visitor count without its box. Same figures as before,
 **The film on the front page** (user's idea): the 30 s film between the numbers and "The engine" (`Film.tsx`), poster first, nothing downloaded until
 play, then with sound and the browser's controls; the poster returns at the end. Two copies in `public/film/` (1080p, 720p for phones) made from the
 20 MB original. `proxy.ts` lets `.mp4` through without a session (it would have sent signed-out visitors to sign-in); `test-access` checks that.
+
+## 2026-12-22: Daily update 8: models that sleep (engine Steps 90–97)
+
+**Done:**
+- **Chapter 25, "Models that sleep"** (`models-that-sleep.md`), 8 sections + summary, every number from the engine's build log, Step 97's losses
+  and its bug included. It is Part VII, "Many models". **The vision is now Chapter 26**, Part VIII: S4–S7 on the scoreboard, Stage 10 done,
+  sections say what was built and what was not. References updated in the other chapters, the preface and Chapter 1.
+- **Appendix A:** 210 terms (+12). **B:** 30 files / 124 tests, new B.16, renumbered B.17–B.19, two more caught problems. **C:** 7 new rows.
+- **Landing page:** a seventh card (full width), 97 build steps, "~$23" of GPU time (~$15.70 before + ~$7.40 estimated from machine hours).
+- **Checks:** build and lint clean; `test:access` all passed on port 3100 (75 checks); landing page screenshot; server stopped by pid.
+- **Not committed, not deployed:** waits for the user's word. The laptop numbers (Chapter 17) are still owed.

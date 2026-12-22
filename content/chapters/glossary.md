@@ -422,6 +422,12 @@ in PyTorch is ~300–400 launches.
 
 *Chapter 18.*
 
+### Deep sleep
+A sleeping model whose weights and conversations are in a file, not in RAM. Its process, compiled kernels and addresses stay. Used when
+RAM runs short; waking is then as fast as the disk, or almost as fast as from RAM if Linux still has the file in its page cache.
+
+*Chapter 25.*
+
 ### Dequantization
 
 Converting int8 back to floats (`q × scale`) to do the math. *Where* and *how* you do it decides
@@ -458,7 +464,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 25.*
+*Chapter 26.*
 
 ### Draft cost and fixed per-step costs
 
@@ -496,7 +502,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 25.*
+*Chapter 26.*
 
 ### Expected tokens per round
 
@@ -746,6 +752,12 @@ compiler a function may use those instructions; we check at runtime that the CPU
 
 *Chapters 10–11.*
 
+### Keep-alive and wake on arrival
+*Keep-alive* (`--sleep-after`, 300 s) is how long a model may be idle before it leaves the GPU. *Wake on arrival* starts bringing it back when
+the request comes in, while its text is still being turned into tokens.
+
+*Chapter 25.*
+
 ### Kernel
 
 A small, highly optimised function that does one core operation (here, the int8 matmul), usually in
@@ -785,6 +797,13 @@ their contexts (Qwen-1.5B: ~57 KB/token, so 4 users × 4096 tokens ≈ 940 MB). 
 
 *Chapter 8.*
 
+### KV tiers: spill and restore
+Cached conversations can live in two places: GPU memory (fast, small) and pinned RAM (larger, 12 GB/s away on our L4).
+**Spill** copies a block to RAM when the GPU must let it go; **restore** copies it back when a prompt needs it. It pays
+because copying is far cheaper than reading again: an 8,000-token chat is 219 MB, 23 ms to copy, ~570 ms to recompute.
+
+*Chapter 25.*
+
 ### L2 cache (GPU)
 
 A memory on the GPU chip shared by all SMs (L4: 48 MB), much faster than the main GPU memory. Data read recently may
@@ -802,6 +821,13 @@ kernels per token. The fixes are fewer, bigger kernels (*fusion*) and *CUDA grap
 replay them with one call).
 
 *Chapter 18.*
+
+### Least recently used, turns and fair shares (several models)
+Three rules for one GPU and many models. **Least recently used:** when room is needed, the idle model nobody asked for longest leaves
+first. **Turns:** if the others are busy, each holds the GPU for a while (2 s), its unfinished replies paused in between. **Fair share:** of
+the models that do fit together, the one that has used the least GPU time takes the next step.
+
+*Chapter 25.*
 
 ### Logits, softmax, probabilities
 
@@ -862,6 +888,12 @@ arithmetic. Libraries tuned for big matmuls (GEMM) do not always reach full band
 How fast data can move from RAM to the CPU, in GB/s. Measured on this laptop: about **21 GB/s**.
 
 *Chapter 5.*
+
+### Memory pressure and a RAM reserve
+When little RAM is left, Linux swaps or ends the largest process. Ember keeps a reserve (a tenth of the RAM): below it, sleeping models go
+into deep sleep, one at a time.
+
+*Chapter 25.*
 
 ### Memory-bound vs compute-bound
 
@@ -957,6 +989,12 @@ because work stealing gives the slow E-cores fewer tasks.
 
 *Chapters 6, 14.*
 
+### Page cache, file pages and anonymous memory
+The *page cache* is RAM Linux fills with files it has read; it takes that RAM back whenever a program needs it. *Anonymous* memory is what
+a program writes itself: it can only leave RAM through swap. Mapping weights from a file turns the second kind into the first.
+
+*Chapter 25.*
+
 ### Pageable vs pinned memory, and hidden syncs
 
 - **Pageable memory** is ordinary host memory that the OS may move. The GPU cannot copy from it directly, so a copy
@@ -983,7 +1021,7 @@ p lives in block `table[p // 16]`, slot `p % 16`. A plain cache is the special c
 
 ### PCIe and pinned memory
 
-PCIe is the link between the CPU's RAM and the GPU: ~25 GB/s in practice for PCIe 4.0 ×16, ~50 GB/s for 5.0.
+PCIe is the link between the CPU's RAM and the GPU: 12 GB/s in practice for PCIe 3.0 ×16 (the L4 in this book), ~25 GB/s for PCIe 4.0 ×16, ~50 GB/s for 5.0.
 Copying a 4.7 GB model therefore takes ~0.2 s. *Pinned* (page-locked) RAM is memory the OS promises never to move or
 swap out, so the GPU can read it directly at full speed. Ordinary RAM must first be copied into a pinned staging
 buffer, which makes the copy 2–3× slower.
@@ -1014,10 +1052,22 @@ change: int8 moved it by only +0.08%.
 
 *Chapter 6.*
 
+### Pinning cost
+Pinned RAM copies at full speed, but making it pinned is slow (the operating system locks every page). So a server pins
+its buffers once, and reuses them for every sleep, instead of pinning at the moment a model must leave.
+
+*Chapter 25.*
+
 ### Pipelined wake
 
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
+
+*Chapter 26.*
+
+### Poisson arrivals
+Requests that come at random moments with a fixed average rate, as from many independent users. Fairer than a steady beat: some
+moments are crowded, others empty.
 
 *Chapter 25.*
 
@@ -1210,6 +1260,12 @@ object tracking one request: its prompt, generated tokens, KV cache, sampler, an
 
 *Chapter 8.*
 
+### Resident memory of a sleeping model
+What stays on the GPU after weights and KV cache have left: recorded graphs, their work buffers, compiled kernels, small
+tables. It limits how many sleeping models one GPU can carry.
+
+*Chapter 25.*
+
 ### Residual distribution
 
 With sampling, when the target rejects a guess d, the replacement is drawn from max(0, p − q),
@@ -1250,6 +1306,18 @@ depends on how far apart they are.
 
 *Chapters 2–4.*
 
+### Rounding up to a power of two (pinned memory)
+PyTorch rounds each pinned block up to the next power of two and keeps it when it is freed. Good for small buffers that come and go;
+for one block of 14.2 GB it means 16. Ember asks CUDA for its big blocks itself, at their exact size (Chapter 25).
+
+*Chapter 25.*
+
+### Router
+A program in front of several servers that passes each request to the right one. vLLM needs one to share a GPU between models, since each of
+its processes serves one model.
+
+*Chapter 25.*
+
 ### Rust, Cargo, crate
 
 **Rust** is a systems programming language: as fast as C/C++, but its compiler refuses many memory bugs
@@ -1257,6 +1325,14 @@ depends on how far apart they are.
 is a Rust package (ours lives in `rust/`); crates from others (like `rayon`) are downloaded by Cargo.
 
 *Chapters 10–11.*
+
+### Same address, different memory (GPU virtual memory)
+Like a CPU, a GPU uses *virtual* addresses: numbers that the driver maps to real memory. CUDA lets a program reserve a
+range of addresses on its own, put memory behind it (map), take the memory away (unmap) and later map other memory at the
+same addresses. For a sleeping model this is the key trick: its memory goes to someone else, its addresses stay, and
+everything that remembers those addresses (CUDA graphs above all) still works after waking.
+
+*Chapter 25.*
 
 ### Sampling: greedy, temperature, top-k, top-p, min-p, repetition penalty
 
@@ -1651,7 +1727,7 @@ will meet, or keep such integers fixed (e.g. rounded up to a multiple of 16).
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 25.*
+*Chapter 26.*
 
 ### Unpack once, then a library matmul
 
@@ -1685,7 +1761,7 @@ rate** is the fraction of guessed tokens the target agrees with. It decides the 
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 25.*
+*Chapter 26.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1717,7 +1793,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 25.*
+*Chapter 26.*
 
 ### Work stealing
 

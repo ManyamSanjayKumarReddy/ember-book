@@ -3,7 +3,7 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **26 Python test files with 102 tests** and **15 Rust unit tests**. This appendix lists all of them: what
+Ember has **30 Python test files with 124 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
@@ -241,7 +241,28 @@ The bf16 bars in `test_gpu_attention.py` are relative since Chapter 21: an error
 | `test_gpu_attention.py` | `test_prefill_fa2_switches` | the prompt kernel with packed slots, unmasked tiles and exp2, each alone and all together, float32 and bf16, three head layouts, vs float64 | the same bars as the kernel before | 24 |
 | `test_q4_marlin.py` | `test_gpu_matrices` | now also the configurations that fold the scale into bf16 weights | < 1e-2 of max \|y\| for those (measured ~5.5e-3), 5e-3 for the rest | 24 |
 
-## B.16 Rust unit tests (`cargo test`)
+## B.16 Models that sleep (Chapter 25)
+
+These run on the laptop and on the L4. "Same text" means greedy replies, token for token.
+
+| File | Test | Checks | Threshold | Chapter |
+|---|---|---|---|---|
+| `test_sleep.py` | `test_arena` | memory taken away from behind an address range and given back | same addresses | 25 |
+| | `test_shuffle_kernel` | the one-pass kernel that rebuilds the CUDA kernel's 4-bit layout vs the PyTorch version | exact | 25 |
+| | `test_same_text_after_waking`, `test_refuses_while_running` | replies and weight bytes after a sleep; a model that is answering refuses to sleep | exact | 25 |
+| | `test_q4_layouts_rebuilt` | the derived 4-bit layouts after waking; no graph recorded again (GPU only) | bit-identical | 25 |
+| | `test_deep_sleep` | weights and conversations through files, for float, int8 and GGUF weights; then a full disk | same text and bytes; on a full disk the model stays as it was | 25 |
+| | `test_failed_read_leaves_it_asleep` | a read error in the middle of a wake (GPU only) | still asleep, the next wake works | 25 |
+| | `test_exact_pinned_ram` | a sleeping copy takes its own size in RAM, not the next power of two; with too little RAM it is a file (GPU only) | 1,100 MB asked, 1,000–1,300 taken | 25 |
+| `test_kv_store.py` | `test_random_conversations_keep_their_bytes` | thousands of saves and restores between a small pool and a small store, with shared starts and sleeps | every reused block holds exactly what was written | 25 |
+| | `test_next_turn_after_sleep`, `test_spill_while_awake` | the next turn reuses its tokens after a sleep; chats that don't fit on the GPU come back from RAM | same text | 25 |
+| `test_lifecycle.py` | `test_sleeps_by_itself_and_wakes`, `test_api`, `test_off` | the idle clock, wake on arrival, the sleep/wake/unload API over HTTP, the off switch | states, headers, same text | 25 |
+| | `test_deep_sleep_by_api_and_when_ram_is_short`, `test_unload_and_load_again` | deep sleep on request and under memory pressure; unloading gives everything back | 0 MB held | 25 |
+| | `test_no_room_to_wake` | another program took the memory | 503, still asleep, later requests work | 25 |
+| `test_pool.py` | `test_pause` | replies interrupted at any point continue | same text | 25 |
+| | `test_least_recently_used_leaves`, `test_busy_models_take_turns`, `test_fair_steps`, `test_no_room_and_cancel` | who leaves; three busy models with room for one all answer; equal shares of time; cancelling while waiting | same text as alone | 25 |
+
+## B.17 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -261,7 +282,7 @@ The bf16 bars in `test_gpu_attention.py` are relative since Chapter 21: an error
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.17 Tests that caught real bugs
+## B.18 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -296,10 +317,15 @@ Most tests passed the first time. The ones that didn't are the reason the princi
 - **A kernel that wasn't deterministic** (Chapter 23): the same step, eager and from a graph, differed by 0.38 in the
   logits with the new kernel. Split-K added partial sums with float32 atomics in an order that changes between runs.
   The splits now write separate slices, added in a fixed order: 0.000.
+- **A test that counted a neighbour's memory** (Chapter 25): `test_deep_sleep` sometimes found 18 MB in RAM where 0 was
+  expected. Linux had merged the unused end of the weights' range with a neighbouring one. The weights themselves held
+  0 bytes; the test now counts only them.
+- **What no test caught** (Chapter 25): pinned memory rounded up to powers of two. Small test models hide it. The
+  scoreboard found it by loading three large models. There is a test for it now.
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.18 This book's own site
+## B.19 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:

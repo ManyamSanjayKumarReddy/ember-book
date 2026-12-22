@@ -308,6 +308,5 @@ GPU work so far comes to about **\$15.70**.
 - bf16 is ahead of vLLM from 1 to 128 users. 4-bit is ahead up to 32 users and at 98% at 128. The first token on real
   code is still behind.
 
-**Next:** Chapter 25 is the plan these steps belong to. What comes next:
-- the CPU measurements Chapter 17 still owes;
-- then Stage 10: models that sleep and wake without losing conversations, and several models on one GPU.
+**Next:** Chapter 25 builds the feature Ember is named after: models that sleep and wake without losing conversations, and
+several models on one GPU. The CPU measurements Chapter 17 owes are still to come.
