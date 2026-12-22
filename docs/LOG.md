@@ -780,3 +780,5 @@ live totals; the header's visitor count without its box. Same figures as before,
   `BETTER_AUTH_URL=http://localhost:3100 npx next start -p 3100`.
 - `test-access.mjs`: the home check expects "Continue reading" and "40% read" (it expected "Read the book"; the wording changed on purpose).
 - User said deploy: committed, pushed, `vercel deploy --prod` (2026-12-22).
+- Chapter page (user: the sidebar did not scroll, and the banner pushed it down): contents now start under the top bar at full height, with the
+  banner beside them. `overscroll-contain` removed from both side panels: it swallowed the wheel when a panel had nothing to scroll.

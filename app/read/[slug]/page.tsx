@@ -73,11 +73,18 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
         </details>
       </TopBar>
       <ScrollProgress />
-      {/* The chapter's scene across the page; the type lines up with the text column below it. */}
+      <div className="flex w-full">
+        <aside className="scroll-quiet sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 overflow-y-auto overflow-x-hidden border-r border-line px-4 py-6 lg:block 2xl:w-80">
+          <Suspense fallback={plainToc}>
+            <TocWithTicks toc={toc} current={slug} progress={progress} />
+          </Suspense>
+        </aside>
+        <div className="min-w-0 flex-1">
+      {/* The chapter's scene beside the contents; the type lines up with the text column below it. */}
       <header className="on-dark relative isolate overflow-hidden">
         <Art src={chapterArt(slug, chapter.part)} eager className="-z-10" />
         <div className="banner-shade absolute inset-0 -z-10" aria-hidden />
-        <div className="px-4 pb-10 pt-24 sm:px-10 sm:pb-14 sm:pt-36 lg:ml-72 xl:mr-64 xl:px-16 2xl:ml-80 2xl:mr-72">
+        <div className="px-4 pb-10 pt-24 sm:px-10 sm:pb-14 sm:pt-36 xl:mr-64 xl:px-16 2xl:mr-72">
           <div className="mx-auto max-w-[46rem] 2xl:max-w-[52rem]">
             <p className="flex items-center gap-2.5 text-lg font-semibold tracking-[-0.03em]">
               <Logo className="h-7" />
@@ -89,12 +96,7 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
           </div>
         </div>
       </header>
-      <div className="flex w-full">
-        <aside className="scroll-quiet sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 overflow-y-auto overflow-x-hidden overscroll-contain border-r border-line px-4 py-6 lg:block 2xl:w-80">
-          <Suspense fallback={plainToc}>
-            <TocWithTicks toc={toc} current={slug} progress={progress} />
-          </Suspense>
-        </aside>
+        <div className="flex">
         <main className="min-w-0 flex-1 px-4 py-8 sm:px-10 sm:py-12 xl:px-16">
           <article className="mx-auto max-w-[46rem] 2xl:max-w-[52rem]">
             {chapter.summary && <p className="text-xl leading-relaxed tracking-[-0.01em] text-muted">{chapter.summary}</p>}
@@ -131,9 +133,11 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
             </nav>
           </article>
         </main>
-        <aside className="scroll-quiet sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-6 xl:block 2xl:w-72">
+        <aside className="scroll-quiet sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto overflow-x-hidden px-4 py-6 xl:block 2xl:w-72">
           <OnThisPage headings={chapter.headings} />
         </aside>
+        </div>
+        </div>
       </div>
     </>
   );
