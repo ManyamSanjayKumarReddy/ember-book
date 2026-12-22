@@ -5,6 +5,7 @@ import { Art, Sparks } from "@/components/Art";
 import { Eyebrow } from "@/components/Mark";
 import { Arrow } from "@/components/landing/Arrow";
 import { BookContents } from "@/components/landing/BookContents";
+import { Film } from "@/components/landing/Film";
 import { GitHubStars } from "@/components/landing/GitHubStars";
 import { LivePanel } from "@/components/landing/LivePanel";
 import { Footer } from "@/components/landing/Footer";
@@ -71,6 +72,13 @@ export default async function Home() {
         {/* Numbers */}
         <section className="relative z-10 -mt-24 px-4">
           <Numbers />
+        </section>
+
+        {/* The film */}
+        <section id="film" className="mt-4 scroll-mt-20 px-4">
+          <Reveal className="mx-auto max-w-6xl">
+            <Film />
+          </Reveal>
         </section>
 
         {/* The engine */}

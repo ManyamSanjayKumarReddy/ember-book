@@ -70,6 +70,9 @@ try {
   check("no cookie: landing has no chapter text", !landingHtml.includes(PROBE));
   check("no cookie: landing offers GitHub sign-in", landingHtml.includes("Start reading, free"));
   check("no cookie: landing lists the contents", landingHtml.includes('id="contents"') && landingHtml.includes("/read/onto-the-gpu"));
+  const film = await fetch(BASE + "/film/ember-1080.mp4", { redirect: "manual", headers: { range: "bytes=0-99" } });
+  check("no cookie: the film is public and can be seeked", film.status === 206 && film.headers.get("content-type") === "video/mp4", String(film.status));
+  await film.arrayBuffer();
   check("no cookie: privacy page is public", (await get("/privacy")).status === 200);
   const r = await get(`/read/${CH}`);
   check(`no cookie: /read/${CH} redirects to sign-in`, r.status === 307 && r.headers.get("location")?.includes(`/sign-in?next=%2Fread%2F${CH}`));

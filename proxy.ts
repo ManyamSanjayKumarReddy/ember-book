@@ -35,5 +35,5 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Everything except the auth endpoints, Next.js internals and public files. (Sign-in is matched so the old host
   // redirect applies to it; it has no cookie check of its own below.)
-  matcher: ["/((?!api/auth|_next/static|_next/image|favicon\\.ico|opengraph-image|.*\\.(?:png|svg|ico|txt|xml|webmanifest)$).*)"],
+  matcher: ["/((?!api/auth|_next/static|_next/image|favicon\\.ico|opengraph-image|.*\\.(?:png|svg|ico|txt|xml|webmanifest|mp4)$).*)"],
 };

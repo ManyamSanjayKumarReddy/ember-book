@@ -782,3 +782,6 @@ live totals; the header's visitor count without its box. Same figures as before,
 - User said deploy: committed, pushed, `vercel deploy --prod` (2026-12-22).
 - Chapter page (user: the sidebar did not scroll, and the banner pushed it down): contents now start under the top bar at full height, with the
   banner beside them. `overscroll-contain` removed from both side panels: it swallowed the wheel when a panel had nothing to scroll.
+**The film on the front page** (user's idea): the 30 s film between the numbers and "The engine" (`Film.tsx`), poster first, nothing downloaded until
+play, then with sound and the browser's controls; the poster returns at the end. Two copies in `public/film/` (1080p, 720p for phones) made from the
+20 MB original. `proxy.ts` lets `.mp4` through without a session (it would have sent signed-out visitors to sign-in); `test-access` checks that.
