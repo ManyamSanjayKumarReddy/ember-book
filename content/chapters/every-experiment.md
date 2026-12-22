@@ -251,8 +251,8 @@ A few measurements were made with short throwaway scripts that aren't in the rep
     for long single conversations.
 - **Cost:** ~2–2.5 minutes of L4 time per run, about $0.04.
 
-Every later GPU step has its own check script, run with `modal run gpu/modal_app.py::<name>`. Each saves its
-results as `gpu/results/step<N>_*.json`, and each has its bars written in the build log before the run.
+Every later GPU step has its own check script, run with `modal run gpu/modal_app.py::<name>` (since
+Chapter 24 with `gpu/ibox.sh run <name>`, on instabox). Each saves its results as `gpu/results/step<N>_*.json`, and each has its bars written in the build log before the run.
 
 | Script | Question | Headline result | Chapter |
 |---|---|---|---|
@@ -281,6 +281,15 @@ results as `gpu/results/step<N>_*.json`, and each has its bars written in the bu
 | `modal_app.py::ab80` (`nomarlin`) | 4-bit S3 with our kernel on vs off | 32 users 2,272 → 3,265 tok/s, 128 users 3,241 → 3,782 | 23 |
 | `gpu/check_long.py` + `modal_app.py::long83` | decode attention for long shared contexts (splits × blocks per step × warps); the real-code prompt steps, profiled; the prompt kernel's tiles and loop | real-code shape 352 → 128 µs per layer; attention 41% of the last prompt step; the pipelined `for` loop slower everywhere | 23 |
 | `gpu/scoreboard.py` (Step 83) | Ember with Steps 82–83 against vLLM | real code bf16 1,036 vs 996, 4-bit 1,315 vs 1,299 tok/s; 4-bit 32 users 3,155 vs 3,431 | 23 |
+| `gpu/check_start.py` | a server's start from empty caches: bf16, 4-bit compiled at start, 4-bit prebuilt | 30.1 / 119.2 / 34.1 s | 24 |
+| `gpu/ibox_volume.sh`, `gpu/first_token.py` | a fresh machine to its first token, from scratch and from a shared Volume | 463.9 → 111.8 s | 24 |
+| `gpu/profile86.py`, `gpu/check_l2.py` | why 4-bit is no faster than bf16 at 128 users; kernels timed in and out of the L2 cache | unpack + cuBLAS on `down`: 87 µs repeated, 227 µs out of cache | 24 |
+| `gpu/tune_step.py` | kernel choices timed by replaying the real decode step | 128 users 19.88 → 18.24 ms; after Step 89's kernel 17.15 → 15.61 ms | 24 |
+| `gpu/round86c.py`, `gpu/loop86c.py`, `gpu/sample86c.py` | where a 128-user step goes, on the GPU's own clock | GPU idle 0.015 ms; sampling 5.0 ms, 4.15 of it the repetition penalty; now 0.75 | 24 |
+| `gpu/prefill87.py` | FlashAttention-2's ideas in the prompt kernel, one at a time and together | 8.19 → 5.31 ms per layer; 31 → 49 TFLOPS | 24 |
+| `gpu/round86c.py` (Step 88) | fused sampling, group sums, a cap on prompt tokens per step | ~4,360 → ~4,630 tok/s; the cap: longest pause ~480 → ~160–210 ms for ~4% throughput | 24 |
+| `gpu/check_marlin89.py` | the 4-bit kernel with scales folded in, 8-warp tiles, loading ahead | lm_head at 128 rows 2,206 → 1,323 µs | 24 |
+| `gpu/scoreboard.py` (Step 89) | Ember with Steps 84–89 against vLLM | bf16 128 users 4,379 vs 4,226; 4-bit 5,115 vs 5,216 tok/s | 24 |
 
 ## C.6 Throwaway measurements (not in the repository)
 

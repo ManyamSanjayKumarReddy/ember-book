@@ -40,7 +40,7 @@ for 8 / 32 / 128 users, and 4-bit behind at many users. The work list was locked
 6. async scheduling.
 
 As in Chapter 21, most predictions about *causes* were wrong, and the measurements said so. GPU time for these steps
-cost **$3.62**; the month so far is **$8.48** of the $20 cap, all paid by Modal credits.
+cost **\$3.62**; the month so far is **\$8.48** of the \$20 cap, all paid by Modal credits.
 
 ## 22.1 The 4-bit kernel at many rows, and split-K (Step 76)
 
@@ -269,7 +269,7 @@ benchmarks."* A fair question. S1–S3 send random text in 128-token prompts. A 
 - **shared prefixes:** the prefix cache decides how much reading is skipped.
 
 So the scoreboard got a **real-code test** (named "S4 code" in `gpu/scoreboard.py`; not to be confused with the
-vision's S4, a sleeping model, Chapter 24):
+vision's S4, a sleeping model, Chapter 25):
 - the prompts are Ember's own `engine/*.py` files with a question appended;
 - 4 "repositories", each the files in its own order cut to ~6,000 tokens;
 - 32 users at once, 8 per repository, each with a different question (explain a flow, find bugs, write a test…);
@@ -350,8 +350,8 @@ Same tests, same L4 type, every server at its defaults:
 
 | | cost | month so far |
 |---|---|---|
-| Steps 76–79b (sweeps, a scoreboard, first-start runs) | $1.25 | $6.11 |
-| Step 80 (diagnosis, async, tinygemm, three scoreboards, SGLang) | $2.37 | **$8.48** |
+| Steps 76–79b (sweeps, a scoreboard, first-start runs) | \$1.25 | \$6.11 |
+| Step 80 (diagnosis, async, tinygemm, three scoreboards, SGLang) | \$2.37 | **\$8.48** |
 
 ## Summary
 
@@ -373,4 +373,4 @@ Same tests, same L4 type, every server at its defaults:
 - 4-bit at 32–256 users, with our own Marlin-style kernel written in CUDA;
 - the real-code test's slower decode steps and first token, measured before anything is changed.
 
-Chapter 24 is the plan all of these steps belong to.
+Chapter 25 is the plan all of these steps belong to.

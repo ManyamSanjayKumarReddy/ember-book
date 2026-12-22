@@ -32,8 +32,8 @@ summary: Prompts through the decode kernels as rows, attention split for long co
 This chapter covers engine Steps 67–75, the end of Stage 9. Chapter 20 left one user at 174 tok/s with 4-bit weights,
 2.3× bf16. But a server is not one user. The question for this chapter: how does Ember compare with vLLM, the engine
 most people deploy, on the same GPU, with the same requests, through HTTP? The first answer was humbling, and every
-fix after it found a cause I hadn't predicted. GPU time for these steps cost **$2.72**; the whole GPU part so far,
-**$4.86** of the $20 cap.
+fix after it found a cause I hadn't predicted. GPU time for these steps cost **\$2.72**; the whole GPU part so far,
+**\$4.86** of the \$20 cap.
 
 ## 21.1 Prompts as rows (Step 67)
 
@@ -285,11 +285,11 @@ and Marlin is very good.
 
 | | cost | month so far |
 |---|---|---|
-| Step 67: prompts as rows | ≤ $0.17 | $2.28 |
-| Steps 68, 69: attention, the image (two failed starts) | $0.35 | $2.63 |
-| Step 70: the scoreboard | ~$0.50 | $3.13 |
-| Steps 71, 68b and fixes | $0.66 | $3.79 |
-| Steps 72–75 (two sweeps, three scoreboards) | $1.07 | **$4.86** |
+| Step 67: prompts as rows | ≤ \$0.17 | \$2.28 |
+| Steps 68, 69: attention, the image (two failed starts) | \$0.35 | \$2.63 |
+| Step 70: the scoreboard | ~\$0.50 | \$3.13 |
+| Steps 71, 68b and fixes | \$0.66 | \$3.79 |
+| Steps 72–75 (two sweeps, three scoreboards) | \$1.07 | **\$4.86** |
 
 ## Summary
 

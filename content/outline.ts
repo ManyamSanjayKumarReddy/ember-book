@@ -91,11 +91,16 @@ export const OUTLINE: OutlinePart[] = [
         title: "Our own CUDA kernel, and long contexts",
         label: "23",
       },
+      {
+        slug: "level-with-vllm",
+        title: "Level with vLLM: the rest of the decode step",
+        label: "24",
+      },
     ],
   },
   {
     title: "Part VII: Where Ember goes next",
-    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "24" }],
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "25" }],
   },
   {
     title: "Appendices",

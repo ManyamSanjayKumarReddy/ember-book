@@ -41,8 +41,8 @@ The work list was set the evening before:
 2. a real Marlin-style kernel;
 3. the real-code test's gaps.
 
-The laptop run Chapter 17 still owes waited, because the laptop was busy. GPU time for these steps cost **$1.74**;
-the month so far is **$10.22** of the $20 cap, all paid by Modal credits.
+The laptop run Chapter 17 still owes waited, because the laptop was busy. GPU time for these steps cost **\$1.74**;
+the month so far is **\$10.22** of the \$20 cap, all paid by Modal credits.
 
 ## 23.1 Loose ends first (Step 81)
 
@@ -56,7 +56,7 @@ Four small things, each found during Chapter 22 and each worth fixing before new
 - **Remove a knob that does nothing.** `EMBER_SWITCH_MS` was added to test whether Python's GIL caused the async
   slowdown (Chapter 22). It didn't; a hidden sync did. A setting that has no effect is still code to maintain, and it
   misleads the next reader.
-- **Rename "S4 code" to "code".** In the vision (Chapter 24), S4 is a sleeping model waking up. One name for two
+- **Rename "S4 code" to "code".** In the vision (Chapter 25), S4 is a sleeping model waking up. One name for two
   things would confuse every later result. Old result files keep their names.
 - **A compiler in the test image** (`g++`, `ninja`), which this chapter's CUDA kernel needs anyway.
 
@@ -369,7 +369,7 @@ memory is a few megabytes.
 
 | | cost | month so far |
 |---|---|---|
-| Steps 81–83 (kernel tests and sweeps, attention sweeps, three scoreboard runs) | $1.74 | **$10.22** |
+| Steps 81–83 (kernel tests and sweeps, attention sweeps, three scoreboard runs) | \$1.74 | **\$10.22** |
 
 ## Summary
 
@@ -388,7 +388,7 @@ memory is a few megabytes.
 - After two scoreboard failures (a missing header in vLLM's image, a 1.74 GiB start-up copy), Ember beats vLLM on
   real code in bf16 (1,036 vs 996 tok/s) and in 4-bit (1,315 vs 1,299). The first token is still 0.5 s behind.
 
-**Next:** Chapter 24 is the plan these steps belong to. The next items:
+**Next:** Chapter 24 takes on the first three of these; Chapter 25 is the plan they all belong to:
 - the compiled kernel built into the Docker image;
 - 4-bit at 128 users: larger tiles per warp;
 - a FlashAttention-2-style prompt kernel for the first token on long contexts;

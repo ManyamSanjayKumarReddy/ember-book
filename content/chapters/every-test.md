@@ -3,7 +3,7 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **26 Python test files with 98 tests** and **15 Rust unit tests**. This appendix lists all of them: what
+Ember has **26 Python test files with 102 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
@@ -231,7 +231,17 @@ The bf16 bars in `test_gpu_attention.py` are relative since Chapter 21: an error
 | `test_gpu_attention.py` | `test_splits` | decode attention now also with 2 and 4 KV blocks per loop step (NB) | as before | 23 |
 | `test_q4_tinygemm.py` | `test_model` | each mode now records its own CUDA graph | as before | 23 |
 
-## B.15 Rust unit tests (`cargo test`)
+## B.15 The rest of the decode step (Chapter 24)
+
+| File | Test | Checks | Threshold | Chapter |
+|---|---|---|---|---|
+| `test_batch_sampler.py` | `test_penalty_kernel_exact` | the repetition penalty as one Triton kernel vs PyTorch's arithmetic, float32 and bf16, at the real vocabulary size (GPU only) | bit-identical | 24 |
+| | `test_fused_greedy_same_tokens` | penalty and greedy choice in one kernel, straight from the bf16 output, ties included (GPU only) | the same tokens as `torch.argmax` | 24 |
+| `test_fused_ops.py` | `test_group_sums` | the 4-bit kernel's sums of 32 inputs vs PyTorch in float32 | ≤ 1e-5 | 24 |
+| `test_gpu_attention.py` | `test_prefill_fa2_switches` | the prompt kernel with packed slots, unmasked tiles and exp2, each alone and all together, float32 and bf16, three head layouts, vs float64 | the same bars as the kernel before | 24 |
+| `test_q4_marlin.py` | `test_gpu_matrices` | now also the configurations that fold the scale into bf16 weights | < 1e-2 of max \|y\| for those (measured ~5.5e-3), 5e-3 for the rest | 24 |
+
+## B.16 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -251,7 +261,7 @@ The bf16 bars in `test_gpu_attention.py` are relative since Chapter 21: an error
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.16 Tests that caught real bugs
+## B.17 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -289,7 +299,7 @@ Most tests passed the first time. The ones that didn't are the reason the princi
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.17 This book's own site
+## B.18 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:

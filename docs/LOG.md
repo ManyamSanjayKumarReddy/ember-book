@@ -712,3 +712,29 @@ while the tab is visible. Digits roll to new values. Test users (`test-*`) are n
 - **Appendix A:** 190 terms (+1). **B:** 26 files / 98 tests, new B.14, renumbered B.15–B.17, two more caught
   problems. **C:** 19 GPU scripts, four new rows.
 - **Checks:** build and lint clean; `test:access` all passed on port 3100 (72 checks); server stopped by pid.
+
+## 2026-12-22: Daily update 7: catching up with vLLM (engine Steps 84–89)
+
+**Plan:**
+- **Chapter 24, "Level with vLLM"** (`level-with-vllm.md`, Steps 84–89): the move to instabox and a fresh box from a
+  Volume; the CUDA kernel prebuilt in the image; choices timed inside the real decode step; the 128-user round measured
+  on the GPU's clock (the repetition penalty); the FlashAttention-2 prompt kernel; fused greedy sampling, group sums, the
+  tokenizer and the GIL, mixed prompt chunks; the folded 4-bit kernel; the final scoreboard, with what is still behind.
+  Sources: engine BUILD_LOG Steps 84–89c, CONCEPTS.md, `gpu/results/step84*`–`step89*`.
+- **The vision becomes Chapter 25** (headings, every reference): scoreboard, built list, GPU plan rows, stage 9, summary.
+- **Appendices:** A (8 new CONCEPTS terms), B (4 new tests, 102 in all), C (the new GPU scripts).
+- **Landing page and Chapter 1:** GPU cost, build steps, Part VI text.
+- **Checks:** build, lint, `test:access` on port 3100. Deploy only when the user says so.
+- The laptop measurements Chapter 17 owes are still to be run; Chapter 17 is not touched in this update.
+
+**Done:**
+- **Chapter 24** (`level-with-vllm.md`): 8 sections + summary, every number from the engine's build log and
+  `gpu/results/step84*`–`step89*`. **Chapter 25** (vision): renumbered; GPU scoreboard from Step 89, built row, GPU plan
+  rows, stage 9, summary. References updated in Chapters 1, 2, 8, 16, 17, 18, 22, 23 and the glossary.
+- **Appendix A:** 198 terms (+8). **B:** 26 files / 102 tests, new B.15, renumbered B.16–B.18. **C:** 9 new rows.
+- **Landing page:** "~$16" of GPU time (Modal $10.22 settled + ~$5.50 estimated from machine hours), 89 build steps,
+  first stat's note.
+- **Bug found and fixed, live since Chapter 18:** two prices in one paragraph (`$1.74 … $10.22`) were read as a math
+  formula and shown garbled, in Chapters 18 and 20–23. Dollar signs before numbers are now escaped (`\$`) there.
+- **Checks:** build and lint clean; `test:access` all passed on port 3100 (73 checks); server stopped by pid.
+- **Committed, pushed and deployed** the same day, on the user's go. The laptop numbers (Chapter 17) are still owed.

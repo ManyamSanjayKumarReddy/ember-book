@@ -32,11 +32,11 @@ summary: Renting a GPU by the second with a hard budget and nothing left running
 >   keeps many SMs busy.
 
 This chapter covers engine Steps 55–56, the start of Stage 9's GPU part. Everything in it ran on a rented NVIDIA L4,
-in about 8 minutes of GPU time in total. The whole GPU part so far cost **$0.13**.
+in about 8 minutes of GPU time in total. The whole GPU part so far cost **\$0.13**.
 
 ## 18.1 Renting a GPU without losing the budget
 
-The laptop has no GPU, so the GPU stages run on a rented one. The rule from the vision (Chapter 24) applies: the price
+The laptop has no GPU, so the GPU stages run on a rented one. The rule from the vision (Chapter 25) applies: the price
 comes first, then the go-ahead.
 
 The choice was **Modal**, a *serverless* GPU service. A Python function is marked with the GPU it needs; `modal run`
@@ -44,9 +44,9 @@ builds a container, runs the function on that GPU, and stops. Billing is per sec
 runs. The GPU is an **NVIDIA L4**:
 - 24 GB of memory at ~300 GB/s;
 - the Ada generation, with bf16, int8 tensor cores and CUDA graphs;
-- $0.74 an hour, plus about $0.30 for the CPU cores and RAM attached to the container (`modal billing rates`).
+- \$0.74 an hour, plus about \$0.30 for the CPU cores and RAM attached to the container (`modal billing rates`).
 
-A budget was set before anything ran: **at most $20 this month**, out of $30 of credits. That turned into rules,
+A budget was set before anything ran: **at most \$20 this month**, out of \$30 of credits. That turned into rules,
 written in the build log before the first run:
 
 - every function has a `timeout`, so nothing can run on by mistake;
@@ -65,8 +65,8 @@ The cost of a session is small enough to show here in full:
 
 | | GPU time | cost (Modal's own figure, cumulative) |
 |---|---|---|
-| Step 55: image builds and download on CPUs, 2 check runs | ~4 min | $0.08 |
-| Step 56: 1 model check, 4 unit-test runs | ~4 min | $0.13 |
+| Step 55: image builds and download on CPUs, 2 check runs | ~4 min | \$0.08 |
+| Step 56: 1 model check, 4 unit-test runs | ~4 min | \$0.13 |
 
 ## 18.2 The reference path: the same model on CUDA
 
@@ -302,8 +302,8 @@ Then the first scoreboard runs against vLLM, after its price has been shown and 
 
 ## Summary
 
-- GPU work runs on a rented L4 billed per second, under a $20 cap. Every function has a timeout, the model downloads
-  on CPUs, and nothing stays stored or running between sessions. The whole GPU part so far: $0.13.
+- GPU work runs on a rented L4 billed per second, under a \$20 cap. Every function has a timeout, the model downloads
+  on CPUs, and nothing stays stored or running between sessions. The whole GPU part so far: \$0.13.
 - The engine runs on CUDA as a reference path: float32 matches the CPU (KL 2e-10, same text), and batching and
   copy-on-write work on the GPU pool.
 - bf16 first failed badly (KL 0.23). Qwen2.5's attention scores reach 1,676, where bf16 rounds by up to ±4. Keeping

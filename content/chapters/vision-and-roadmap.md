@@ -28,11 +28,11 @@ summary: What Ember is for and where it goes next - why build your own engine, t
 >   one big block per user (vLLM's "PagedAttention").
 > - **CUDA graph:** a recording of a sequence of GPU kernel launches, replayed with one call.
 
-This chapter is different from the others. Chapters 1–23 report what was built and measured. This one is a **plan**:
+This chapter is different from the others. Chapters 1–24 report what was built and measured. This one is a **plan**:
 the project's vision document (`docs/VISION.md`), locked on 2026-12-13, with a change list for anything that moves
 later. Nothing here is a result until a later chapter measures it.
 
-## 24.1 Why build your own engine
+## 25.1 Why build your own engine
 
 The project started as a way to learn how inference works (Chapter 1). By the end of Chapter 15 it had become
 something more: a CPU engine that matches llama.cpp at decode and beats it on prompts. That raised the question of
@@ -59,7 +59,7 @@ don't prioritise:
 **CPU and GPU are both first-class.** Ember is not a GPU engine with a CPU fallback. Every stage has a CPU part, and
 every scenario is run on CPU too, wherever it applies.
 
-## 24.2 The scoreboard
+## 25.2 The scoreboard
 
 Every claim of "faster" refers to one of these scenarios, measured against named competitors on the same machine. On
 CPU the competitors are llama.cpp, Ollama and vLLM's CPU backend. On GPU they are vLLM, SGLang, llama.cpp with CUDA,
@@ -87,24 +87,27 @@ interleaved run on AC):
 **S1 is even on CPU** (within ±5%, which is run-to-run noise on this laptop). **S2 is won on CPU**: prompts are
 1.2–1.4× faster than llama.cpp.
 
-**On GPU** (Chapters 22–23: an NVIDIA L4, Qwen2.5-1.5B-Instruct, against vLLM 0.35.0 and SGLang 1.0.0 on the same
-GPU type, through the HTTP API, every engine at its defaults):
+**On GPU** (Chapter 24's scoreboard: an NVIDIA L4, Qwen2.5-1.5B-Instruct, against vLLM 0.35 on the same machine, through
+the HTTP API, medians of interleaved runs):
 
-| bf16 | Ember | vLLM | SGLang | Ember / best |
-|---|---|---|---|---|
-| S1 decode | 80 tok/s | 75 | 76 | **won** |
-| S2 4,096-token prompt, TTFT | 291 ms | 286 ms | 273 ms | 94% |
-| S3 8 / 32 / 128 users, total tok/s | 584 / 1,819 / 3,829 | 565 / 1,852 / 4,414 | 563 / 1,832 / 2,656 | **won** / 98% / 87% |
-| Real code: 32 users, 4 shared ~6,000-token contexts | 1,036 tok/s | 996 | 1,060 | 98% (**won** against vLLM) |
+| Ember / vLLM | bf16 | 4-bit (ours / AWQ) |
+|---|---|---|
+| S1 decode, tok/s | 80.7 / 75.5 (**won**) | 207.7 / 172.1 (**won**) |
+| S2 1,024-token prompt, TTFT | 65 / 70 ms (**won**) | 74 / 67 ms |
+| S2 4,096-token prompt, TTFT | 261 / 278 ms (**won**) | 274 / 271 ms (level) |
+| S3 8 users, total tok/s | 589 / 537 (**won**) | 1,476 / 1,234 (**won**) |
+| S3 32 users | 1,895 / 1,829 (**won**) | 3,621 / 3,408 (**won**) |
+| S3 128 users | 4,379 / 4,226 (**won**) | 5,115 / 5,216 (98%) |
+| Real code: 32 users, 4 shared ~6,000-token contexts | 1,093 / 1,013 tok/s (**won**) | 1,534 / 1,346 (**won**) |
+| Real code, median first token | 2.13 / 1.94 s | 2.23 / 1.89 s |
 
 The real-code test (Chapter 22) is not one of S1–S7; it was added after a reader asked how Ember holds up on real
-multi-file code. vLLM's and Ember's S3 and real-code figures are from Chapter 23's scoreboard; SGLang's and S1–S2 from
-Chapter 22's. In 4-bit (ours against AWQ with Marlin) Ember wins S1, S3 at 1–8 users and real code (1,315 against
-vLLM's 1,299 tok/s), and is at 92% / 70% of vLLM at 32 / 128 users. S4–S7 are still to be measured.
+multi-file code. SGLang was last measured in Chapter 22, on another provider's L4, so it is not in this table: in bf16 it
+gave 563 / 1,832 / 2,656 tok/s at 8 / 32 / 128 users and 1,060 on real code. S4–S7 are still to be measured.
 
-## 24.3 What's built, and what's next on CPU
+## 25.3 What's built, and what's next on CPU
 
-**Built (Chapters 1–23):**
+**Built (Chapters 1–24):**
 
 | Feature | Chapter |
 |---|---|
@@ -128,6 +131,7 @@ vLLM's 1,299 tok/s), and is at 92% / 70% of vLLM at 32 / 128 users. S4–S7 are 
 | Split-K 4-bit kernel and a thin bf16 matmul for small batches; tuned settings shipped per GPU (4-bit first start 50 s) | 22 |
 | Async scheduling (+9–10%); tinygemm pre-shuffled 4-bit for 2–16 rows; holding a request until a shared prefix is computed (real code 2.3×); SGLang on the scoreboard | 22 |
 | Our own Marlin-style 4-bit kernel in CUDA (4-bit 32 users +40%, 128 users +14%); decode attention split for long shared contexts (real code +30%, ahead of vLLM) | 23 |
+| The CUDA kernel prebuilt in the image (4-bit start 119 → 34 s); kernel choices timed inside the real step; repetition penalty and greedy choice in one kernel; a FlashAttention-2-style prompt kernel; 4-bit scales folded into the weights (bf16 ahead of vLLM from 1 to 128 users, 4-bit at 98% at 128) | 24 |
 
 **CPU speed is a main goal, not a fallback.** The target is at least llama.cpp's speed on every CPU scenario, and
 clearly ahead when serving many users:
@@ -147,11 +151,12 @@ Batched decode follows from everything in this book. Decode is memory-bound (Cha
 for *several* users costs almost the same as reading it for one. Chapter 8 showed that with int8. Chapter 17 moved
 4-bit batches off the slower PyTorch path into the all-Rust layers; its measurement is the next result to report.
 
-## 24.4 The GPU plan
+## 25.4 The GPU plan
 
 The laptop has no GPU, so the GPU stages need a rented GPU server. The rule for that is the same as for any spending:
-**the hourly price is shown first, and nothing is rented until the go-ahead.** Since Chapter 18 that is an NVIDIA L4
-on Modal, billed per second, under a $20 monthly cap, with nothing left stored or running between sessions.
+**the hourly price is shown first, and nothing is rented until the go-ahead.** Since Chapter 18 that is an NVIDIA L4,
+billed per second under a monthly cap, with no machine left running between sessions: on Modal through Chapter 23, on
+instabox since.
 
 The GPU work starts with foundations:
 
@@ -167,13 +172,13 @@ The GPU work starts with foundations:
 | Quantized (8-bit) KV cache | fit more users; smaller sleep copies |
 | `ember:cuda` Docker image | the GPU twin of Chapter 16. **Built (Chapter 21):** 5.89 GB, checked on an L4 |
 | Async scheduling: launch the next decode step before handling this one's tokens | the host's work per step hides behind the GPU's. **Built (Chapter 22):** +9–10% at every load |
-| A Marlin-class 4-bit kernel for 32–256 rows, compiled as a CUDA extension | 4-bit at many users was the largest gap (60–64% of vLLM). **Built (Chapter 23):** our own, 92% / 70% of vLLM at 32 / 128 users. Next: larger tiles for 128+ rows, and the compiled kernel in the Docker image |
-| Decode attention tuned for long contexts; a faster prompt kernel for long contexts | the two gaps the real-code test found (Chapter 22). **Decode built (Chapter 23):** 2.8× faster for shared long contexts. Prompts: a FlashAttention-2-style kernel, next (first token 2.5 s against vLLM's 2.0) |
+| A Marlin-class 4-bit kernel for many rows, compiled as a CUDA extension | 4-bit at many users was the largest gap (60–64% of vLLM). **Built (Chapters 23–24):** our own, ahead of vLLM up to 32 users and at 98% at 128, prebuilt in the Docker image |
+| Decode attention tuned for long contexts; a faster prompt kernel for long contexts | the two gaps the real-code test found (Chapter 22). **Built (Chapters 23–24):** decode 2.8× faster for shared long contexts, prompt attention about 35% less time. The first token on real code is still 0.2–0.3 s behind vLLM |
 
 Several of these are GPU versions of things this book did on CPU. CUDA graphs solve the GPU version of Chapter 14's
 problem, where 36 calls per token cost more than they should.
 
-## 24.5 Sleep and wake that keeps conversations
+## 25.5 Sleep and wake that keeps conversations
 
 This is the feature the project is named after: embers stay warm and relight instantly. Models that aren't being used
 *sleep*, keeping their weights and conversations warm in RAM, and wake in a fraction of a second.
@@ -222,7 +227,7 @@ Key decisions:
 PCIe 5.0 halves these. This is the same reasoning as the roofline in Chapter 10: work out the physical floor first,
 then set the target a little above it.
 
-## 24.6 Several models on one GPU
+## 25.6 Several models on one GPU
 
 - **Model pool:** one Ember process serves many models (`--model a --model b …` or a config file). They all stay
   ready in pinned RAM or as memory-mapped files; the GPU holds as many as fit.
@@ -231,7 +236,7 @@ then set the target a little above it.
 - **Fair scheduling across models**, so one busy model can't starve the others, with per-model limits.
 - `/v1/models` lists every model with its state (active, asleep, deep sleep), memory use and last-use time.
 
-## 24.7 Ember's own methods
+## 25.7 Ember's own methods
 
 The ideas aren't new on their own. Ember builds on **vLLM's sleep mode, Ollama's `keep_alive`** (which unloads idle
 models but keeps no KV cache), **LMCache and SGLang's HiCache** (KV cache offload to CPU and disk) and
@@ -244,7 +249,7 @@ measuring it against the competitors.
 | M2 | **Warm process:** one long-lived process keeps the GPU context, compiled kernels and recorded CUDA graphs for every model, so waking is *only* a memory copy | switching models is usually slow because of process start-up, compiling and graph capture (tens of seconds), not the copy |
 | M3 | **Packed on the wire:** keep 4-bit weights packed in RAM and copy them packed | 3–4× less data over PCIe than 16-bit weights |
 | M4 | **Partial residency:** when memory allows, keep a sleeping model's first few layers on the GPU | with M1, waking starts with a head start |
-| M5 | **KV-preserving sleep** (17.5) | resumed conversations skip re-reading (S5) |
+| M5 | **KV-preserving sleep** (25.5) | resumed conversations skip re-reading (S5) |
 | M6 | **Wake on arrival:** start waking as soon as the HTTP request names the model, before tokenizing or queueing | hides tens of milliseconds |
 | M7 | **One shared GPU memory pool** for all models' weights and KV pages, reserved once at start-up | no allocation calls or fragmentation when waking |
 | M8 | **CPU + GPU in one engine** *(experimental)*: while a big model wakes on the GPU, or when the GPU is full, the CPU path serves small models or starts a reply, then hands the KV cache to the GPU | possible only because Ember writes both paths and controls the KV format |
@@ -252,7 +257,7 @@ measuring it against the competitors.
 M8 is the one that depends most directly on this book. An engine with a strong CPU path and a GPU path that share a KV
 layout is unusual, and it exists here only because Part IV built the CPU side to llama.cpp's level.
 
-## 24.8 Models, packaging, hardware
+## 25.8 Models, packaging, hardware
 
 **Models:**
 
@@ -285,12 +290,12 @@ layout is unusual, and it exists here only because Part IV built the CPU side to
 **Out of scope for now:** training and fine-tuning, serving one model across several machines, image and audio
 generation, and supporting hundreds of architectures.
 
-## 24.9 The stage plan
+## 25.9 The stage plan
 
 | Stage | GPU part | CPU part |
 |---|---|---|
 | 8 ✅ | none | 7B with split GGUF, CPU Docker image (Chapters 12–16) |
-| 9 ✅ (GPU) | **GPU foundations:** a PyTorch-on-CUDA reference path ✅ → own 4-bit matmul ✅ (Chapter 20) and decode-attention kernels ✅ (Chapters 18, 21) → paged KV cache ✅ (the CPU pool, on the GPU) → CUDA graphs ✅ and fused decode ops ✅ (Chapter 19) → faster prompts ✅ → CUDA Docker image ✅. First scoreboard against vLLM (S1–S3) ✅ (Chapter 21); async scheduling, a real-code test and SGLang ✅ (Chapter 22); our own CUDA 4-bit kernel and long-context decode ✅ (Chapter 23) | close the prompt gap ✅ (Chapter 15), batched 4-bit decode for many users ✅ built, paged KV on CPU ✅ built, block prefix cache ✅ built (Chapter 17; speed to be measured); scoreboard S1–S3 against llama.cpp and vLLM-CPU |
+| 9 ✅ (GPU) | **GPU foundations:** a PyTorch-on-CUDA reference path ✅ → own 4-bit matmul ✅ (Chapter 20) and decode-attention kernels ✅ (Chapters 18, 21) → paged KV cache ✅ (the CPU pool, on the GPU) → CUDA graphs ✅ and fused decode ops ✅ (Chapter 19) → faster prompts ✅ → CUDA Docker image ✅. First scoreboard against vLLM (S1–S3) ✅ (Chapter 21); async scheduling, a real-code test and SGLang ✅ (Chapter 22); our own CUDA 4-bit kernel and long-context decode ✅ (Chapter 23); level with vLLM ✅ (Chapter 24) | close the prompt gap ✅ (Chapter 15), batched 4-bit decode for many users ✅ built, paged KV on CPU ✅ built, block prefix cache ✅ built (Chapter 17; speed to be measured); scoreboard S1–S3 against llama.cpp and vLLM-CPU |
 | 10 | **Sleep/wake and model pool, on by default** (switchable off): KV kept in CPU RAM while asleep and copied back per conversation, pipelined wake, shared memory pool, management API, metrics. Scoreboard S4–S6 | the same model pool and sleep on CPU |
 | 11 | **Mixture-of-experts and gpt-oss-20b**; stronger speculative decoding | gpt-oss-20b on CPU (≥ 24 GB RAM); AVX-512 / AMX kernels for server CPUs |
 | 12 | **Release v0.1:** rename the Python package `engine` → `ember`, the `ember` command, pip wheels, compose example, API keys, docs | NUMA-aware threads for multi-socket servers |
@@ -304,7 +309,7 @@ Two ordering decisions:
 Chapter 8 deliberately skipped a paged KV cache on CPU: no measurement there demanded it. Chapter 17 built it anyway,
 as foundation work for sharing among users, sleep and the GPU, and lists its speed cost as still to be measured.
 
-## 24.10 How the vision is kept honest
+## 25.10 How the vision is kept honest
 
 The vision is a locked document with a **change list**. Every change gets a date and a reason, so it's always clear
 what was promised and what moved. The first change came the same day, from the project's owner:
@@ -331,11 +336,10 @@ The next chapters of this book will be written the same way, as the stages happe
 - Seven scenarios (S1–S7) define "faster". Today on CPU: S1 even with llama.cpp, S2 won (prompts 1.2–1.4× faster).
 - Built on CPU since: batched 4-bit decode, a paged KV cache and a block prefix cache (Chapter 17, speed to be
   measured). Next: server CPUs, mixture-of-experts and sleep on CPU.
-- On GPU (Chapters 18–23), on a rented L4, price first: a reference path, one paged attention kernel for all users,
+- On GPU (Chapters 18–24), on a rented L4, price first: a reference path, one paged attention kernel for all users,
   CUDA graphs, fused ops, 4-bit weights, long-conversation attention, a CUDA image, async scheduling, and a scoreboard
-  against vLLM and SGLang, and our own CUDA 4-bit kernel. bf16 leads at 1–8 users and is at 87% of vLLM at 128;
-  on real code Ember is ahead of vLLM in bf16 and 4-bit; 4-bit trails at 128 users (70% of vLLM). Next: larger
-  4-bit tiles, a faster prompt kernel for long contexts, then sleep and wake.
+  against vLLM and SGLang, and our own CUDA 4-bit kernel. bf16 has won S1–S3 against vLLM; 4-bit is ahead up to 32 users
+  and at 98% of vLLM at 128. Still behind: the first token on real code, and 4-bit on short prompts. Next: sleep and wake.
 - Sleep and wake keep the KV pages actually used, copy them back per conversation, and aim for ≤ 0.3 s from asleep to
   first token for a 7B 4-bit model, close to the PCIe floor.
 - A stage plan through Release v0.1, with a locked vision and a dated change list.

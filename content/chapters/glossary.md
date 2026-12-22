@@ -458,7 +458,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 24.*
+*Chapter 25.*
 
 ### Draft cost and fixed per-step costs
 
@@ -496,7 +496,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 24.*
+*Chapter 25.*
 
 ### Expected tokens per round
 
@@ -521,12 +521,39 @@ This lets us swap one piece at a time from Python to Rust and compare the two di
 
 *Chapters 10–11.*
 
+### FlashAttention-2's tricks for the prompt kernel
+
+- **Packed query slots:** a program multiplies M query vectors by each key tile. If the query heads per KV head (6
+  in Qwen2.5-1.5B) are padded to a power of two (8), a quarter of every product is padding; packing (row, head) pairs
+  densely fills 126 of 128 slots.
+- **Unmasked tiles below the diagonal:** in causal attention, key tiles before a tile's first query position are seen
+  whole by every query of the tile: no causal or bounds mask is needed. Only the tiles on the diagonal are masked.
+- **exp2:** `exp(x) = exp2(x · log2 e)`. Folding log2 e into the score scale lets the softmax use the GPU's native
+  base-2 exponential; the base cancels in the final division by the running sum.
+
+Together: Ember's prompt kernel went from ~31 to ~49 TFLOPS on the L4.
+
+*Chapter 24.*
+
 ### Flattened batching
 
 The new tokens of all requests are stacked into one matrix so every matmul runs **once** for everyone.
 Only attention is done per request.
 
 *Chapter 8.*
+
+### Folding the scale into 4-bit weights, warp tiling, double buffering
+
+- **Folding:** a 4-bit weight is `scale · q + min`. Either multiply the raw `q` and fix up each group's partial sum
+  afterwards (an extra float32 pass and a second set of accumulators), or rebuild the real bf16 weight in registers
+  first and let the tensor cores accumulate straight into the result (Marlin's way). Chapter 24: the second is faster
+  at 32-1,024 rows.
+- **Warp tiling:** a block's output tile can be split among its warps by columns only, or by rows and columns; the
+  second gives each warp a squarer piece, so what it loads is reused by more multiplies.
+- **Double buffering in registers:** load the next step's inputs before computing on this step's, so the load's
+  latency hides behind the arithmetic. With `asm volatile` instructions the compiler won't reorder them for you.
+
+*Chapter 24.*
 
 ### Forward pass
 
@@ -586,6 +613,15 @@ the best possible speed: a 1.5B model in bf16 (3.1 GB) on an L4 can do at most ~
 
 *Chapter 18.*
 
+### Group sums in a 4-bit matmul
+
+With weights stored per group of 32 as `scale · q + min`, a dot product is `scale · Σ q·x + min · Σ x` per group. The
+second part needs `Σ x` for every 32-value group of the input row (`xsum`), computed once per matmul call and shared
+by all output columns. Tiny, but 113 calls per decode step: a generic reduce kernel at 4-16 µs each cost ~1 ms per
+step, a dedicated one at 1-2 µs ~0.2 ms.
+
+*Chapter 24.*
+
 ### Grouped-query attention, data reuse in attention
 
 With grouped-query attention, several query heads share one key/value head. Computing all of them together
@@ -629,7 +665,7 @@ otherwise you measure only how fast the CPU queued the work.
 One server holds several models; the GPU keeps the ones in use, and the rest wait in RAM, each moved in when a
 request for it arrives and the least recently used moved out when memory is short.
 
-*Chapter 24.*
+*Chapter 25.*
 
 ### HTTP keep-alive and connection pools
 
@@ -952,7 +988,7 @@ Copying a 4.7 GB model therefore takes ~0.2 s. *Pinned* (page-locked) RAM is mem
 swap out, so the GPU can read it directly at full speed. Ordinary RAM must first be copied into a pinned staging
 buffer, which makes the copy 2–3× slower.
 
-*Chapter 24.*
+*Chapter 25.*
 
 ### P-cores and E-cores (hybrid CPU)
 
@@ -983,7 +1019,7 @@ change: int8 moved it by only +0.08%.
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
 
-*Chapter 24.*
+*Chapter 25.*
 
 ### Pre-shuffled weight layouts (Marlin, tinygemm)
 
@@ -1070,6 +1106,17 @@ what followed. It works well when answers repeat parts of the input (code edits,
 
 *Chapter 9.*
 
+### Python's GIL and work that "lets go" of it
+
+Only one Python thread runs Python code at a time: it holds the **GIL** (global interpreter lock). Libraries written
+in C or Rust can let go of it while they work, so other Python threads run meanwhile; some don't. Hugging Face's
+tokenizer: `encode` keeps the GIL, `encode_batch` lets go. In a server, the HTTP thread tokenizing a long prompt
+with `encode` also slows the engine's thread, which needs the GIL to launch its GPU kernels. Measuring it: spin a
+counter in a second thread and see how fast it counts while the first works (45% under `encode`, 93% under
+`encode_batch`).
+
+*Chapter 24.*
+
 ### Quantization
 
 Storing weights with **fewer bits**, e.g. int8 (1 byte) instead of float32 (4 bytes): ¼ of the memory,
@@ -1137,6 +1184,16 @@ Rust (like C++) compiles slowly-but-checked code in *debug* mode and fully optim
 (`--release`). Benchmarks only mean anything in release mode, where code can easily be 10–50× faster.
 
 *Chapters 10–11.*
+
+### Repetition penalty
+
+Lowers the score of every token the request has already seen (positive scores divided by the penalty, negative ones
+multiplied), so the model repeats itself less. Many models ship a default in `generation_config.json` (Qwen2.5: 1.1),
+and servers apply it unless the request overrides it. On a GPU it touches the whole [users × vocabulary] logits table
+every step, so how it is written matters: 6 separate PyTorch operations took 4.15 ms at 128 users; one kernel that
+reads each value once, 0.75 ms.
+
+*Chapter 24.*
 
 ### Request
 
@@ -1280,7 +1337,7 @@ keeps running. vLLM's sleep mode is opt-in and drops the KV cache. In Ember it i
 it off) and keeps the used KV pages in CPU RAM while the model sleeps; each conversation's pages go back to the GPU only
 when that conversation continues (KV-preserving sleep).
 
-*Chapter 24.*
+*Chapter 25.*
 
 ### SM, warp, thread block
 
@@ -1519,6 +1576,23 @@ users do better than. (With 8 users, the p95 is simply the slowest one.)
 
 *Chapter 21.*
 
+### Timing on the GPU's own clock (CUDA event timing)
+
+A CUDA event put into the GPU's queue gets the GPU's timestamp when the GPU reaches it. Two events around some work
+give the GPU's own time for it; an event at the end of one step and one at the start of the next give the time the
+GPU sat **idle** in between. Read them later (after a sync that happens anyway), and the measuring costs nothing.
+Zero idle means the host keeps the GPU fed and only GPU work can shorten the step.
+
+*Chapter 24.*
+
+### Timing small kernels where they run
+
+A kernel of a few microseconds, called from Python in a loop, is timed by its launch (the host's work to start it),
+not by its GPU work: Triton's launcher made a 1.3 µs kernel look like 32 µs. Inside a CUDA graph (as Ember serves),
+launches cost almost nothing. Record many calls into one graph and time the replay.
+
+*Chapter 24.*
+
 ### Token, tokenizer, vocabulary
 
 Models don't read letters or words; they read **tokens**, which are chunks of text such as `"Hello"`,
@@ -1535,6 +1609,16 @@ the same most-likely token. **KL divergence:** how different the full probabilit
 (0 = identical).
 
 *Chapter 6.*
+
+### TPOT vs inter-token latency (ITL), and mean / p50 / p95
+
+- **TPOT** (time per output token) is one number per request: (time of last token − time of first token) /
+  (tokens − 1). **ITL** is every single gap between two consecutive tokens of a request.
+- **mean / p50 / p95:** the average, the middle value, and the value 95% of the samples are under. If a server is
+  slower only in its tail, its p95 is far off but its p50 is not; if mean, p50 and p95 are all off by the same amount,
+  the cost is paid on every round. A histogram of all ITL gaps shows which one it is at a glance.
+
+*Chapter 24.*
 
 ### Transformer, layer
 
@@ -1567,7 +1651,7 @@ will meet, or keep such integers fixed (e.g. rounded up to a multiple of 16).
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 24.*
+*Chapter 25.*
 
 ### Unpack once, then a library matmul
 
@@ -1601,7 +1685,7 @@ rate** is the fraction of guessed tokens the target agrees with. It decides the 
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 24.*
+*Chapter 25.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1633,7 +1717,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 24.*
+*Chapter 25.*
 
 ### Work stealing
 

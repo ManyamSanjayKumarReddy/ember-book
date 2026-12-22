@@ -31,8 +31,8 @@ summary: A quarter of the bytes for twice the speed. A 4-bit format and kernel t
 This chapter covers engine Steps 61–66 and 64c. Chapter 19 ended with one user's step at 12.44 ms, 96% of it reading
 3.09 GB of bf16 weights. At 4 bits plus scales, the same weights are about a third of the bytes. Getting there took
 two failed bars, one wrong prediction about which quantizer would win, and a kernel that was slower than bf16 for
-several users until a profile showed why. GPU time for these seven steps cost about **$1.76**; the whole GPU part so
-far, **$2.14** of the $20 cap.
+several users until a profile showed why. GPU time for these seven steps cost about **\$1.76**; the whole GPU part so
+far, **\$2.14** of the \$20 cap.
 
 ## 20.1 The format and the kernel for one user
 
@@ -140,7 +140,7 @@ rms_norm weights). Rounding *those* columns' weights carefully is most of the ga
 input column (the mean square), not the full xᵀx.
 
 One run failed first: GPTQ's full statistics (9.8 GB) plus a copy made while averaging didn't fit next to the model.
-Averaging now happens in place. That cost about $0.02.
+Averaging now happens in place. That cost about \$0.02.
 
 > **Lesson:** test a method on held-out data before trusting it. GPTQ was the best by its own measure and the worst
 > where it counted.
@@ -175,7 +175,7 @@ Quality as served (bf16 activations): bf16 weights 11.727, 4-bit 12.297 (**+4.9%
 
 One run hit Modal's 20-minute limit after its tests had passed. The tests autotuned every shape, group size, batch
 size and precision, about 400 compilations. Tests now run with one fixed configuration (`EMBER_AUTOTUNE=0`), and only
-speed measurements autotune. That timeout cost ~$0.38, the most expensive mistake of the GPU part so far.
+speed measurements autotune. That timeout cost ~\$0.38, the most expensive mistake of the GPU part so far.
 
 ## 20.5 A profile, then unpacking without the shuffle
 
@@ -321,11 +321,11 @@ steps (Chapter 19). Prompts are the next target: Chapter 19's methods applied to
 
 | | GPU runs | cost | month so far |
 |---|---|---|---|
-| Step 61: format, kernel, quality | 1 run, 546 s | ≤ $0.16 | $0.58 |
-| Step 62: quantizers | 2 runs (one out of memory) | ≤ $0.25 | $0.95 |
-| Step 63: tensor-core kernel | 2 runs (one timed out at 20 min) | ~$0.58 | $1.49 |
-| Step 64: profile, v2 | 1 run, 1,180 s | ≤ $0.35 | $1.83 |
-| Steps 64b–66 and 64c: unpack, lm_head, file, per-matrix rule | 2 runs | ~$0.31 | **$2.14** |
+| Step 61: format, kernel, quality | 1 run, 546 s | ≤ \$0.16 | \$0.58 |
+| Step 62: quantizers | 2 runs (one out of memory) | ≤ \$0.25 | \$0.95 |
+| Step 63: tensor-core kernel | 2 runs (one timed out at 20 min) | ~\$0.58 | \$1.49 |
+| Step 64: profile, v2 | 1 run, 1,180 s | ≤ \$0.35 | \$1.83 |
+| Steps 64b–66 and 64c: unpack, lm_head, file, per-matrix rule | 2 runs | ~\$0.31 | **\$2.14** |
 
 ## Summary
 
