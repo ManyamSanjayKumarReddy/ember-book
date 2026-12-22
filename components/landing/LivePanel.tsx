@@ -1,77 +1,49 @@
+import { Art, Sparks } from "@/components/Art";
+import { Eyebrow } from "@/components/Mark";
+import { CountUp } from "@/components/landing/CountUp";
 import { LocalTime } from "@/components/landing/LocalTime";
-import { Odometer } from "@/components/landing/Odometer";
 import { Reveal } from "@/components/landing/Reveal";
+import { ART } from "@/lib/art";
 import { getSiteStats } from "@/lib/stats";
 
-const ROWS = [
-  ["readers", "Readers", "Signed in with GitHub"],
-  ["visitors", "Visitors", "Unique browsers"],
-  ["opened", "Chapters opened", "By all readers"],
-  ["finished", "Chapters finished", "Ticked as read"],
-] as const;
+/** A total and its noun, in ember: "1 reader", "1,204 readers". */
+function Total({ n, one, many }: { n: number; one: string; many: string }) {
+  return (
+    <span className="whitespace-nowrap tabular-nums text-[#ff9a5c]">
+      <CountUp value={n} /> {n === 1 ? one : many}
+    </span>
+  );
+}
 
-const Screw = ({ className }: { className: string }) => (
-  <span className={`live-screw absolute ${className}`} aria-hidden>
-    <span />
-  </span>
-);
-
-/** "In the open": the site's own totals, from its database, refreshed hourly. Counts only, never who. */
+/** "In the open": the site's own totals as one sentence, from its database, refreshed hourly. Counts only, never who. */
 export async function LivePanel() {
   const stats = await getSiteStats();
   if (!stats) return null;
   return (
-    <section id="live" className="mx-auto mt-28 max-w-6xl scroll-mt-20 px-6">
-      <div className="grid gap-6 md:grid-cols-[1fr_1fr] md:items-end">
-        <Reveal>
-          <p className="text-sm font-medium uppercase tracking-widest text-accent">In the open</p>
-          <h2 className="mt-4 text-4xl leading-[1.1] tracking-tight sm:text-5xl">Who is reading, in numbers</h2>
-        </Reveal>
-        <Reveal delay={100}>
-          <p className="text-lg leading-relaxed text-muted">
-            Straight from the book&apos;s own database, refreshed every hour. Totals only: nobody is named, and nothing
-            here can be traced to one reader.
+    <section id="live" className="mt-28 scroll-mt-20 px-4">
+      <div className="on-dark relative isolate mx-auto max-w-6xl overflow-hidden rounded-[40px] px-6 py-16 sm:px-14 sm:py-24">
+        <Art src={ART.smoke} className="-z-10" />
+        <span className="smoke-shade absolute inset-0 -z-10" aria-hidden />
+        <Sparks n={10} />
+        <Reveal className="relative">
+          <Eyebrow>Who is reading, in numbers</Eyebrow>
+          <h2 className="display mt-8 max-w-4xl text-4xl leading-[1.12] sm:text-6xl">
+            <Total n={stats.visitors} one="visitor" many="visitors" /> came by. <Total n={stats.readers} one="reader" many="readers" /> signed
+            in, opened <Total n={stats.opened} one="chapter" many="chapters" /> and finished{" "}
+            <span className="tabular-nums text-[#ff9a5c]">
+              <CountUp value={stats.finished} />
+            </span>
+            .
+          </h2>
+          <p className="mt-10 max-w-xl leading-relaxed text-white/75">
+            Straight from the book&apos;s own database, refreshed every hour. Totals only: nobody is named, and nothing here
+            can be traced to one reader. Last counted <LocalTime iso={stats.at} />.{" "}
+            <a href="/privacy" className="whitespace-nowrap font-medium text-white underline underline-offset-4">
+              What is stored
+            </a>
           </p>
         </Reveal>
       </div>
-      <Reveal delay={150} className="mt-10">
-        <div className="live-panel relative rounded-xl border px-7 py-2 sm:px-10">
-          <Screw className="left-2.5 top-2.5" />
-          <Screw className="right-2.5 top-2.5" />
-          <Screw className="bottom-2.5 left-2.5" />
-          <Screw className="bottom-2.5 right-2.5" />
-          <div className="live-face overflow-hidden rounded-md border">
-            <div className="flex items-center gap-4 border-b px-4 py-3 sm:px-5">
-              <span className="font-mono text-[11px] font-semibold tracking-[0.25em] text-white/85">EMBER</span>
-              <span className="live-ticks h-3 flex-1" aria-hidden />
-              <span className="relative flex h-2 w-2" title="Live">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-            </div>
-            {ROWS.map(([key, label, note]) => (
-              <div key={key} className="grid items-center gap-3 border-b px-4 py-3 last:border-b-0 sm:grid-cols-[14rem_1fr] sm:px-5">
-                <div className="flex items-center gap-2.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
-                  <div>
-                    <p className="font-mono text-sm uppercase tracking-[0.12em] text-white/85">{label}</p>
-                    <p className="font-mono text-[11px] text-white/35">{note}</p>
-                  </div>
-                </div>
-                <div className="live-display flex items-center justify-end rounded-md border px-4 py-2 sm:px-5">
-                  <Odometer value={stats[key]} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Reveal>
-      <p className="mt-4 text-center text-xs text-muted">
-        Last counted <LocalTime iso={stats.at} /> · updated every hour ·{" "}
-        <a href="/privacy" className="underline hover:text-ink">
-          what is stored
-        </a>
-      </p>
     </section>
   );
 }

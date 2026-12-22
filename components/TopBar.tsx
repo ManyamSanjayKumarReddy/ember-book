@@ -1,22 +1,22 @@
 import Link from "next/link";
 
+import { Mark } from "./Mark";
 import { Search } from "./Search";
 import { ThemeToggle } from "./ThemeToggle";
-import { SignOutButton } from "./UserMenu";
 
-export function TopBar({ children }: { children?: React.ReactNode }) {
+export function TopBar({ children, account }: { children?: React.ReactNode; account?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper">
-      <div className="flex h-14 items-center gap-3 px-4">
+      <div className="flex h-14 items-center gap-2 px-4 sm:gap-3">
         {children}
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden />
-          Ember <span className="hidden font-normal text-muted sm:inline">· the book</span>
+        <Link href="/" className="group flex items-center gap-2 text-xl font-semibold tracking-[-0.045em]">
+          <Mark className="h-7 transition-transform duration-300 group-hover:-rotate-6" />
+          Ember
         </Link>
         <div className="ml-auto flex items-center gap-2">
           <Search />
           <ThemeToggle />
-          <SignOutButton />
+          <div className="grid h-9 w-9 place-items-center">{account}</div>
         </div>
       </div>
     </header>

@@ -21,7 +21,7 @@ export function MarkAsRead({
 }: {
   slug: string;
   initial: boolean;
-  next?: { slug: string; name: string };
+  next?: { slug: string };
 }) {
   const router = useRouter();
   const [done, setDone] = useState(initial);
@@ -56,13 +56,13 @@ export function MarkAsRead({
       <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-7">
         <span
           className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-            done ? "rotate-0 scale-100 bg-accent text-white shadow-[0_10px_24px_-10px_var(--accent)]" : "-rotate-6 border border-dashed border-line text-muted"
+            done ? "rotate-0 scale-100 bg-ember text-white shadow-[0_10px_24px_-10px_var(--accent)]" : "-rotate-6 border border-dashed border-line text-muted"
           }`}
         >
           <Check className={`h-5 w-5 transition-all duration-500 ${done ? "scale-100 opacity-100" : "scale-75 opacity-40"}`} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-medium tracking-tight">{done ? "Marked as read" : "Finished this chapter?"}</p>
+          <p className="text-xl font-semibold tracking-[-0.035em]">{done ? "Marked as read" : "Finished this chapter?"}</p>
           <p className="mt-0.5 text-sm text-muted">
             {failed
               ? "That did not save. Please try again."
@@ -77,14 +77,14 @@ export function MarkAsRead({
               <button
                 onClick={() => set(false)}
                 disabled={pending}
-                className="rounded-xl px-3.5 py-2 text-sm text-muted transition-colors hover:bg-paper hover:text-ink disabled:opacity-60"
+                className="rounded-full px-3.5 py-2 text-sm text-muted transition-colors hover:bg-paper hover:text-ink disabled:opacity-60"
               >
                 Undo
               </button>
               {next && (
                 <Link
                   href={`/read/${next.slug}`}
-                  className="group inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-medium text-paper transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+                  className="group inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-paper transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
                 >
                   Next chapter
                   <svg viewBox="0 0 16 16" className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -97,7 +97,7 @@ export function MarkAsRead({
             <button
               onClick={() => set(true)}
               disabled={pending}
-              className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-[0_8px_20px_-10px_var(--accent)] transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.97] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full bg-ember px-5 py-2.5 text-sm font-medium text-white shadow-[0_8px_20px_-10px_var(--accent)] transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.97] disabled:opacity-60"
             >
               <Check />
               Mark as read
@@ -105,11 +105,6 @@ export function MarkAsRead({
           )}
         </div>
       </div>
-      {done && next && (
-        <p className="border-t border-accent/20 px-6 py-3 text-xs text-muted sm:px-7">
-          Up next: <span className="text-ink">{next.name}</span>
-        </p>
-      )}
     </section>
   );
 }

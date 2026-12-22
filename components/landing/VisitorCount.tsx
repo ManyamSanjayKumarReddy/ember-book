@@ -32,15 +32,12 @@ export function VisitorCount() {
   return (
     <span
       title="Unique visitors, counted live in Postgres"
-      className={`inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper/80 px-2.5 py-1.5 text-xs font-medium text-muted shadow-xs transition-opacity duration-500 ${
-        target === null ? "opacity-0" : "opacity-100"
-      }`}
+      className={`mr-2 inline-flex items-center gap-2 text-sm text-muted transition-opacity duration-500 ${target === null ? "opacity-0" : "opacity-100"}`}
     >
-      <span className="relative flex h-2 w-2">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+      <span className="live-ember" aria-hidden />
+      <span>
+        <span className="font-semibold tabular-nums text-ink">{shown.toLocaleString("en-US")}</span> {target === 1 ? "visitor" : "visitors"}
       </span>
-      <span className="tabular-nums text-ink">{shown.toLocaleString("en-US")}</span> visitors
     </span>
   );
 }

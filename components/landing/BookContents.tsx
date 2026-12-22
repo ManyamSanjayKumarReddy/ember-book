@@ -1,6 +1,8 @@
 import Link from "next/link";
 
+import { Art } from "@/components/Art";
 import { Arrow } from "@/components/landing/Arrow";
+import { partArt } from "@/lib/art";
 import type { TocEntry } from "@/lib/book";
 
 /**
@@ -26,12 +28,14 @@ export function BookContents({
         const total = chapters.reduce((n, c) => n + (minutes[c.slug] ?? 0), 0);
         return (
           <section key={part} className="mb-4 break-inside-avoid rounded-3xl border border-line bg-paper p-2">
-            <header className="flex items-end justify-between gap-4 px-4 pb-3 pt-4">
+            <header className="on-dark relative isolate mb-2 flex items-end justify-between gap-4 overflow-hidden rounded-2xl px-4 pb-4 pt-12">
+              <Art src={partArt(part)} className="-z-10" />
+              <span className="banner-shade absolute inset-0 -z-10" aria-hidden />
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">{kicker}</p>
-                <h3 className="mt-1 text-lg font-medium tracking-tight">{title}</h3>
+                <p className="text-sm font-medium text-[#ff9a5c]">{kicker}</p>
+                <h3 className="text-2xl font-semibold leading-tight tracking-[-0.04em]">{title}</h3>
               </div>
-              <p className="shrink-0 pb-0.5 text-xs tabular-nums text-muted">
+              <p className="shrink-0 pb-0.5 text-xs tabular-nums text-white/80">
                 {chapters.length} {chapters.length === 1 ? "chapter" : "chapters"}
                 {total > 0 && ` · ${total} min`}
               </p>
@@ -43,7 +47,7 @@ export function BookContents({
                   <>
                     <span
                       className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-medium tabular-nums transition-colors duration-200 ${
-                        done ? "bg-accent text-white" : "bg-panel text-muted group-hover:bg-accent-soft group-hover:text-accent"
+                        done ? "bg-ember text-white" : "bg-panel text-muted group-hover:bg-accent-soft group-hover:text-accent"
                       }`}
                       aria-label={done ? "read" : undefined}
                       title={done ? "You ticked this as read" : undefined}

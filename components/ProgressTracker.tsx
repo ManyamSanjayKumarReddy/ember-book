@@ -68,12 +68,12 @@ export function ProgressTracker({ slug, saved, bodyId }: { slug: string; saved: 
 
   if (!resumed) return null;
   return (
-    <div className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-line bg-paper px-4 py-2 text-sm shadow-lg">
-      <span>
+    <div className="fixed bottom-5 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-4 rounded-full bg-ink py-3 pl-5 pr-4 text-sm text-paper shadow-xl">
+      <span className="min-w-0 truncate">
         Resumed at <span className="font-medium">{resumed}</span>
       </span>
       <button
-        className="text-accent hover:underline"
+        className="shrink-0 font-medium underline underline-offset-4"
         onClick={() => {
           scrollTo({ top: 0 });
           setResumed(null);
@@ -81,7 +81,7 @@ export function ProgressTracker({ slug, saved, bodyId }: { slug: string; saved: 
       >
         Start from the top
       </button>
-      <button className="text-muted hover:text-ink" aria-label="Dismiss" onClick={() => setResumed(null)}>
+      <button className="shrink-0 opacity-70 hover:opacity-100" aria-label="Dismiss" onClick={() => setResumed(null)}>
         ✕
       </button>
     </div>

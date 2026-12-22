@@ -1,7 +1,10 @@
 import Link from "next/link";
 
+import { Art } from "@/components/Art";
+import { Mark } from "@/components/Mark";
 import { Reveal } from "@/components/landing/Reveal";
 import { SOCIALS, SocialIcon, type Social } from "@/components/landing/SocialIcons";
+import { ART } from "@/lib/art";
 import { ENGINE_URL } from "@/lib/github";
 
 const external = (href: string) => href.startsWith("http");
@@ -41,11 +44,12 @@ const COLUMNS: { title: string; links: [string, string, Social?][] }[] = [
 
 export function Footer() {
   return (
-    <footer className="footer-glow relative overflow-hidden px-6 pt-16 sm:px-12">
-      <div className="pointer-events-none absolute inset-0 dot-texture" aria-hidden />
+    <footer className="on-dark relative isolate overflow-hidden px-6 pt-20 sm:px-12">
+      <Art src={ART.night} className="-z-10 object-bottom" />
+      <div className="footer-shade absolute inset-0 -z-10" aria-hidden />
       <div className="relative z-10 mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.85fr] lg:gap-14">
         <Reveal className="flex flex-col justify-between text-center lg:text-left">
-          <p className="text-3xl leading-[1.1] tracking-tight sm:text-4xl">
+          <p className="display text-4xl leading-[1.05] sm:text-5xl">
             Read it slowly.
             <br />
             Build it yourself<span className="text-accent">.</span>
@@ -79,7 +83,7 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 text-center sm:grid-cols-4 sm:text-left">
           {COLUMNS.map((col, i) => (
             <Reveal key={col.title} delay={120 + i * 90}>
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted/80">{col.title}</h3>
+              <h3 className="text-base font-semibold tracking-[-0.03em] text-ink">{col.title}</h3>
               <ul className="mt-4 space-y-2.5">
                 {col.links.map(([label, href, icon]) => {
                   const cls = "group relative inline-flex items-center py-0.5 text-sm font-medium text-muted transition-colors duration-200 hover:text-ink";
@@ -113,9 +117,10 @@ export function Footer() {
       </div>
       <p
         aria-hidden
-        className="wordmark relative z-0 mx-auto mt-10 max-w-6xl select-none text-center font-semibold leading-[0.8] tracking-[-0.06em]"
+        className="wordmark relative z-0 mx-auto mt-16 flex max-w-6xl select-none items-center justify-center gap-[0.12em] font-semibold leading-[0.8] tracking-[-0.06em]"
       >
-        ember
+        <Mark className="h-[0.78em]" />
+        Ember
       </p>
     </footer>
   );

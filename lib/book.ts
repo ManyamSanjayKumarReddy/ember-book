@@ -98,3 +98,15 @@ export function chapterName(c: { label?: string; title: string }): string {
   if (!c.label) return c.title;
   return /^\d+$/.test(c.label) ? `Chapter ${c.label}: ${c.title}` : `Appendix ${c.label}: ${c.title}`;
 }
+
+/** "Chapter 18", "Appendix D", or the part for a chapter without a number. */
+export function chapterLabel(c: { label?: string; part: string }): string {
+  if (!c.label) return c.part;
+  return /^\d+$/.test(c.label) ? `Chapter ${c.label}` : `Appendix ${c.label}`;
+}
+
+/** A title and its subtitle: "Onto the GPU", "a reference path and…". */
+export function splitTitle(title: string): [string, string | null] {
+  const i = title.indexOf(": ");
+  return i < 0 ? [title, null] : [title.slice(0, i), title.slice(i + 2)];
+}

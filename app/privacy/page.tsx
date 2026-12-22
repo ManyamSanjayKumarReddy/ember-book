@@ -1,23 +1,21 @@
-import Link from "next/link";
-
-import { Arrow } from "@/components/landing/Arrow";
+import { Art } from "@/components/Art";
 import { Footer } from "@/components/landing/Footer";
 import { SiteHeader } from "@/components/landing/SiteHeader";
+import { ART } from "@/lib/art";
 
 export const metadata = { title: "Privacy" };
 
 export default function Privacy() {
   return (
     <>
-      <SiteHeader />
-      <main className="hero-glow relative mx-auto max-w-2xl px-6 pb-24 pt-32 sm:pt-40">
-        <Link href="/" className="group inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink">
-          <Arrow className="h-3.5 w-3.5 rotate-180 transition-transform duration-300 group-hover:-translate-x-0.5" />
-          Back to Ember
-        </Link>
-        <p className="mt-8 text-sm font-medium uppercase tracking-widest text-accent">Privacy</p>
-        <h1 className="mt-3 text-4xl leading-[1.1] tracking-tight sm:text-5xl">What this site keeps about you</h1>
-        <div className="prose mt-8 max-w-none prose-a:text-accent dark:prose-invert">
+      <SiteHeader hero />
+      <section className="on-dark relative isolate overflow-hidden px-6 pb-14 pt-40 sm:pb-20 sm:pt-56">
+        <Art src={ART.night} eager className="-z-10" />
+        <div className="banner-shade absolute inset-0 -z-10" aria-hidden />
+        <h1 className="display mx-auto max-w-3xl text-5xl leading-[1] sm:text-7xl">What this site keeps about you</h1>
+      </section>
+      <main className="mx-auto max-w-[51rem] px-6 pb-24 pt-6">
+        <div className="prose prose-lg max-w-none [--tw-prose-body:var(--ink)] [--tw-prose-bold:var(--ink)] [--tw-prose-bullets:var(--muted)] prose-a:text-accent dark:prose-invert">
           <p>The book is free. You sign in with GitHub so the site can remember where you are. This is everything it keeps:</p>
           <ul>
             <li>

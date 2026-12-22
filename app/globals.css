@@ -3,28 +3,120 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Colours: warm paper and ink for reading, an ember accent. */
+/* Colours: the Ember video's off-white, near-black and ember orange. `ember` is the fill (white type on it reads in both
+   themes); `accent` is the same orange tuned for text on this theme's background. `.on-dark`: anything over artwork uses
+   the dark theme's colours whatever the page's theme is. */
 :root {
-  --paper: #fbf9f5;
-  --panel: #f3efe7;
-  --ink: #1f1d1a;
+  --paper: #fbfaf8;
+  --panel: #f4f2ee;
+  --ink: #1b1917;
   --muted: #6b655c;
-  --line: #e4ddd1;
-  --accent: #c2410c;
-  --accent-soft: #fde7d6;
-  --code-bg: #f4f1ea;
+  --line: #e6e1d9;
+  --accent: #c93a0c;
+  --accent-soft: #ffe6d5;
+  --ember: #d8420c;
+  --code-bg: #f4f2ee;
   --scroll-thumb: #d3c9b8;
 }
-.dark {
-  --paper: #151412;
-  --panel: #1d1b18;
-  --ink: #e9e4da;
-  --muted: #a39b8e;
-  --line: #2f2b26;
-  --accent: #f97316;
-  --accent-soft: #3a2416;
-  --code-bg: #1d1b18;
+.dark,
+.on-dark {
+  --paper: #0f0e0d;
+  --panel: #1a1816;
+  --ink: #f4f2ee;
+  --muted: #a8a095;
+  --line: #2d2926;
+  --accent: #ff7434;
+  --accent-soft: #3a1a0c;
+  --code-bg: #191715;
   --scroll-thumb: #423c35;
+}
+.on-dark {
+  color: var(--ink);
+  background-color: #0f0e0d;
+}
+header.on-dark.fixed {
+  background-color: transparent;
+}
+
+/* Headlines: tight, semibold Geist, as in the video. */
+.display {
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+/* Shades between artwork and the type on it. */
+.hero-shade {
+  background:
+    linear-gradient(180deg, rgb(15 8 5 / 0.6) 0%, transparent 35%),
+    linear-gradient(90deg, rgb(30 8 2 / 0.72) 0%, rgb(30 8 2 / 0.4) 50%, transparent 85%);
+}
+.signin-shade {
+  background: linear-gradient(180deg, rgb(15 8 5 / 0.55) 0%, transparent 35%, rgb(15 8 5 / 0.65) 100%);
+}
+.call-shade {
+  background: rgb(10 7 6 / 0.8);
+}
+@media (min-width: 64rem) {
+  .call-shade {
+    background: linear-gradient(90deg, rgb(10 7 6 / 0.9) 0%, rgb(10 7 6 / 0.74) 100%);
+  }
+}
+.banner-shade {
+  background:
+    linear-gradient(90deg, rgb(15 14 13 / 0.82) 0%, rgb(15 14 13 / 0.5) 50%, transparent 100%),
+    linear-gradient(0deg, rgb(15 14 13 / 0.6) 0%, transparent 70%);
+}
+/* Phones: the type runs the full width of the scene, so the shade does too. */
+@media (max-width: 40rem) {
+  .banner-shade {
+    background: linear-gradient(180deg, rgb(15 14 13 / 0.45) 0%, rgb(15 14 13 / 0.8) 45%, rgb(15 14 13 / 0.86) 100%);
+  }
+}
+.footer-shade {
+  background: linear-gradient(180deg, #0f0e0d 0%, rgb(15 14 13 / 0.7) 45%, rgb(15 14 13 / 0.25) 100%);
+}
+.mark-glow {
+  filter: drop-shadow(0 0 22px rgb(255 106 31 / 0.65));
+}
+.spark {
+  position: absolute;
+  bottom: -12px;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 9999px;
+  background: #ffb27a;
+  box-shadow: 0 0 8px #ff8a45;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spark {
+    animation: spark-rise var(--time) linear var(--wait) infinite;
+  }
+  .hero-drift {
+    animation: hero-drift 40s ease-in-out infinite alternate;
+  }
+}
+@keyframes spark-rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  60% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(28px, -780px, 0);
+    opacity: 0;
+  }
+}
+@keyframes hero-drift {
+  to {
+    transform: scale(1.09);
+  }
 }
 
 @theme inline {
@@ -35,6 +127,7 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-ember: var(--ember);
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
@@ -96,16 +189,27 @@ html {
   line-height: 1.75;
 }
 .book-prose h2,
+.book-prose h3,
+.book-prose h4 {
+  font-family: var(--font-geist), system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.book-prose h2 {
+  font-size: 2.1rem;
+  margin-top: 3.5rem;
+}
 .book-prose h3 {
-  font-family: var(--font-inter), system-ui, sans-serif;
-  letter-spacing: -0.01em;
+  font-size: 1.45rem;
 }
 .book-prose blockquote {
   font-style: normal;
   background: var(--panel);
-  border-radius: 0.5rem;
-  padding: 0.75rem 1.25rem;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  border-inline-start-width: 0;
+  border-radius: 1.5rem;
+  padding: 1rem 1.75rem;
+  font-family: var(--font-geist), system-ui, sans-serif;
   font-size: 0.98rem;
   font-weight: 400;
 }
@@ -117,10 +221,23 @@ html {
   content: none;
 }
 .book-prose table {
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-geist), system-ui, sans-serif;
   font-size: 0.92rem;
   display: block;
   overflow-x: auto;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+}
+.book-prose thead {
+  background: var(--panel);
+}
+.book-prose tbody tr:last-child {
+  border-bottom-width: 0;
+}
+.book-prose :is(th, td) {
+  padding: 0.7rem 1.1rem !important;
 }
 .book-prose :not(pre) > code {
   background: var(--code-bg);
@@ -136,6 +253,7 @@ html {
   position: relative;
   background: var(--code-bg) !important;
   border: 1px solid var(--line);
+  border-radius: 1.25rem;
   font-size: 0.85rem;
 }
 .book-prose .katex-display {
@@ -183,19 +301,32 @@ html {
     animation: header-rise 700ms var(--ease-out-soft) both;
   }
 
-  /* The terminal types its lines in, one after another, once it is on screen. Each line is hidden until its turn
-     (fill-mode both applies the `from` frame during the delay) and visible after it. */
-  html.js .term-line {
+  /* Bars grow and coals light up once their section is on screen. */
+  html.js .reveal .bar {
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 1100ms var(--ease-out-soft) 300ms;
+  }
+  html.js .reveal.shown .bar {
+    transform: none;
+  }
+  html.js .reveal .step-coal {
     opacity: 0;
   }
-  html.js .reveal.shown .term-line {
-    opacity: 1;
-    animation: term-in 360ms var(--ease-out-soft) calc(350ms + var(--i) * 220ms) both;
+  html.js .reveal.shown .step-coal {
+    animation: coal-light 500ms ease-out calc(300ms + var(--i) * 18ms) both;
   }
-  html.js .reveal.shown .term-caret {
-    animation:
-      term-in 360ms var(--ease-out-soft) calc(350ms + var(--i) * 220ms) both,
-      caret 1.1s steps(1) calc(700ms + var(--i) * 220ms) infinite;
+  .stage-word {
+    animation: stage-word 320ms var(--ease-out-soft) both;
+  }
+  .stage-push {
+    animation: stage-push 6s linear both;
+  }
+  .menu-in {
+    animation: menu-in 180ms var(--ease-out-soft) both;
+  }
+  .live-ember {
+    animation: ember-breathe 2.8s ease-in-out infinite alternate;
   }
 
   .hero-glow::before {
@@ -208,24 +339,43 @@ html {
     transform: translate3d(0, -14px, 0);
   }
 }
-@keyframes term-in {
+@keyframes menu-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 4px, 0);
+    transform: translate3d(0, -6px, 0);
+  }
+}
+@keyframes coal-light {
+  from {
+    opacity: 0;
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
-@keyframes caret {
-  0%,
-  49% {
-    opacity: 1;
+@keyframes stage-word {
+  from {
+    transform: translate3d(-28px, 0, 0);
+    clip-path: inset(-20% 100% -20% 0);
   }
-  50%,
-  100% {
-    opacity: 0;
+  to {
+    transform: none;
+    clip-path: inset(-20% -5% -20% 0);
+  }
+}
+@keyframes stage-push {
+  to {
+    transform: scale(1.08);
+  }
+}
+@keyframes ember-breathe {
+  from {
+    box-shadow: 0 0 3px 0 #ff6a1f;
+    background: #d8420c;
+  }
+  to {
+    box-shadow: 0 0 12px 3px rgb(255 106 31 / 0.7);
+    background: #ff9a5c;
   }
 }
 @keyframes glow-breathe {
@@ -271,130 +421,36 @@ html {
   z-index: -1;
   background:
     radial-gradient(40% 55% at 50% 30%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(30% 40% at 25% 55%, color-mix(in srgb, #f59e0b 14%, transparent), transparent 70%),
-    radial-gradient(30% 40% at 75% 50%, color-mix(in srgb, #ef4444 10%, transparent), transparent 70%);
+    radial-gradient(30% 40% at 25% 55%, color-mix(in srgb, #ff8a45 14%, transparent), transparent 70%),
+    radial-gradient(30% 40% at 75% 50%, color-mix(in srgb, #ffb27a 12%, transparent), transparent 70%);
   pointer-events: none;
 }
 .ember-text {
-  background: linear-gradient(100deg, #ea580c, #f59e0b 45%, #dc2626);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #ffc48a;
 }
 
-/* Footer: paper fading into ember, a fine dot texture, a big wordmark cut off at the bottom edge. */
-.footer-glow {
-  background: linear-gradient(180deg, var(--paper) 0%, #fdeedd 30%, #fdba74 68%, #f97316 100%);
-}
-.dark .footer-glow {
-  background: linear-gradient(180deg, var(--paper) 0%, #23170f 30%, #6b2a0e 70%, #c2410c 100%);
-}
-.dot-texture {
-  background-image: radial-gradient(rgb(0 0 0 / 0.22) 0.6px, transparent 0.7px);
-  background-size: 3px 3px;
-  opacity: 0.07;
-  mask-image: linear-gradient(to bottom, transparent, black 40%);
-}
+/* The big wordmark cut off at the footer's bottom edge. */
 .wordmark {
-  font-size: clamp(6rem, 24vw, 22rem);
-  margin-bottom: -0.18em;
-  color: rgb(255 255 255 / 0.5);
-}
-.dark .wordmark {
-  color: rgb(255 255 255 / 0.16);
+  font-size: clamp(5rem, 21vw, 19rem);
+  margin-bottom: -0.1em;
 }
 
-/* "How it was written": the line joining the four steps (desktop only). */
-.loop-line {
-  background: linear-gradient(90deg, transparent, var(--line) 12%, var(--accent) 50%, var(--line) 88%, transparent);
-}
-.step-num {
-  background: linear-gradient(135deg, #ea580c, #f59e0b);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* The last call: a panel with an ember glow rising from the bottom. */
-.cta-glow {
+.stage-shade {
   background:
-    radial-gradient(60% 80% at 50% 120%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 70%),
-    radial-gradient(35% 50% at 15% 110%, color-mix(in srgb, #f59e0b 22%, transparent), transparent 70%),
-    radial-gradient(35% 50% at 85% 110%, color-mix(in srgb, #dc2626 18%, transparent), transparent 70%),
-    var(--panel);
+    linear-gradient(90deg, rgb(15 10 8 / 0.8) 0%, rgb(15 10 8 / 0.55) 55%, rgb(15 10 8 / 0.1) 100%),
+    linear-gradient(0deg, rgb(15 10 8 / 0.85) 0%, transparent 40%);
+}
+.tile-shade {
+  background: linear-gradient(90deg, rgb(15 10 8 / 0.9) 0%, rgb(15 10 8 / 0.68) 60%, rgb(15 10 8 / 0.3) 100%);
+}
+.smoke-shade {
+  background: linear-gradient(90deg, rgb(15 10 8 / 0.72), rgb(15 10 8 / 0.35));
 }
 
-/* The live counter panel: a small dark device in both themes. */
-.live-panel {
-  background: linear-gradient(180deg, #1c1a18, #121110);
-  border-color: #2c2926;
-  box-shadow:
-    0 30px 60px -30px rgb(0 0 0 / 0.55),
-    inset 0 1px 0 rgb(255 255 255 / 0.05);
-}
-.live-face {
-  background: #141312;
-  border-color: #2a2725;
-}
-.live-face > div {
-  border-color: #25221f;
-}
-.live-display {
-  background: #0b0a0a;
-  border-color: #23201e;
-  box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.6);
-}
-.live-ticks {
-  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.22) 0 1px, transparent 1px 4px);
-  opacity: 0.6;
-}
-.live-screw {
-  display: grid;
-  place-items: center;
-  width: 10px;
-  height: 10px;
+/* The visitor count's live dot: a small ember, breathing. */
+.live-ember {
+  width: 8px;
+  height: 8px;
   border-radius: 9999px;
-  background: radial-gradient(circle at 35% 35%, #4a4541, #26231f);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5);
-}
-.live-screw > span {
-  width: 6px;
-  height: 1.5px;
-  background: rgb(0 0 0 / 0.65);
-  transform: rotate(-35deg);
-}
-.odo {
-  display: inline-flex;
-  align-items: baseline;
-  font-family: var(--font-mono);
-  font-size: clamp(1.6rem, 6vw, 3.4rem);
-  font-weight: 500;
-  line-height: 1;
-  color: #f3eee6;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
-.odo-cell {
-  display: inline-block;
-  height: 1em;
-  overflow: hidden;
-}
-.odo-strip {
-  display: flex;
-  flex-direction: column;
-  transition: transform 1400ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.odo-strip > span {
-  height: 1em;
-}
-.odo-comma {
-  margin: 0 0.02em;
-}
-.odo-dim {
-  color: rgb(243 238 230 / 0.13);
-}
-@media (prefers-reduced-motion: reduce) {
-  .odo-strip {
-    transition: none;
-  }
+  background: #ff7434;
 }

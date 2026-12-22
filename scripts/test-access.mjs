@@ -126,7 +126,7 @@ try {
   const row = (await db.query(`SELECT anchor, ratio FROM reading_progress WHERE user_id = 'test-reader'`)).rows[0];
   check("reader: progress row", row?.anchor === anchor && Math.abs(row.ratio - 0.4) < 1e-6, JSON.stringify(row));
   const home = await (await get("/", reader)).text();
-  check("reader: home offers Read the book, no sign-in button", home.includes("Read the book") && !home.includes("Start reading, free"));
+  check("reader: home offers Continue reading at the chapter, no sign-in button", home.includes("Continue reading") && home.replaceAll("<!-- -->", "").includes("40% read") && home.includes(`href="/read/${CH}"`) && !home.includes("Start reading, free"));
   check("reader: chapter page has the Mark as read button", body.includes("Mark as read"));
   await post("/api/progress", reader, { slug: CH, anchor, ratio: 1 });
   const scrolled = (await db.query(`SELECT finished FROM reading_progress WHERE user_id = 'test-reader'`)).rows[0];

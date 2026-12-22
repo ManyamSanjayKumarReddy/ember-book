@@ -738,3 +738,45 @@ while the tab is visible. Digits roll to new values. Test users (`test-*`) are n
   formula and shown garbled, in Chapters 18 and 20–23. Dollar signs before numbers are now escaped (`\$`) there.
 - **Checks:** build and lint clean; `test:access` all passed on port 3100 (73 checks); server stopped by pid.
 - **Committed, pushed and deployed** the same day, on the user's go. The laptop numbers (Chapter 17) are still owed.
+
+## 2026-12-22: New logo and the video's look, across the whole site
+
+**Plan** (user: "update the full ember book with the new logo and the style"):
+- **Logo:** the coal whose cracks form an E (option B3) replaces the orange dot: header, reader bar, footer, sign-in, favicon, phone
+  icon, link preview. One component, `components/Mark.tsx`.
+- **Look:** the 30 s video's colours (ember orange, near-black, off-white) as the theme's tokens, light and dark; tight semibold
+  Geist for every heading (chapter headings asked for a font that was never loaded and fell back to the system's); labels in
+  sentence case with the mark beside them, as in the video. The reading text stays Source Serif.
+- **Artwork:** 13 scenes from the video as still images (`assets/art/`, made in code, no AI clips): volcanic hills behind the hero,
+  one scene per chapter as its banner (`lib/art.ts`), on the landing cards and the contents.
+- No text of any chapter changes. **Checks:** build, lint, `test:access` on port 3100, screenshots light/dark/phone. Deploy only
+  when the user says so.
+
+**Done:**
+- Everything in the plan. Artwork is ~0.7 MB in all, served as it is (no image-optimizer use); a page loads only the scenes it shows.
+- Fixed on the way: chapter headings, tables and boxes asked for `--font-inter`, which was never loaded, so they fell back to the
+  system font; they are Geist now. The link preview reads files, which made it a per-request page; its files are cached, so it is
+  static again.
+- **Checks:** build and lint clean; `test:access` all passed on port 3100; screenshots of the landing page, sign-in, privacy and
+  chapters (light, dark, phone): no sideways scroll, no console errors. No chapter text changed. **Not committed, not deployed.**
+
+**Second pass** (user: redo the numbers, "Ember, written by hand" without the terminal, "89 steps", "Who is reading", the visitor count):
+numbers as scene tiles with comparison bars; the terminal replaced by the video's device (logo fixed, word and scene change,
+`Stage.tsx`); 89 steps as a honeycomb of 89 coals on ember orange; the counter machine (Odometer) replaced by one sentence with the
+live totals; the header's visitor count without its box. Same figures as before, no new claims.
+- Second pass done: `Numbers.tsx`, `Stage.tsx`, `Steps.tsx`, `CountUp.tsx`, new `LivePanel.tsx`; `Odometer.tsx`, the terminal and their CSS removed.
+  Bars are to scale (1.2–1.4 against 1; 107 against 100). Build, lint and `test:access` clean; still not committed or deployed.
+- "Continue reading" (user: it needs a good look too): signed-in readers with a chapter open get a card (`ContinueCard.tsx`: scene, name,
+  how far, or the next chapter once that one is ticked) in the hero and the last call; the header's button is an ember pill.
+**Third pass** (user: the continue card in the middle is not good; sign-in, sign-out and the inner pages need a better look). Replaces the card above:
+- Hero set left; a returning reader gets one plain button with the chapter named beside it (`Resume.tsx`). Closing section: headline left,
+  the reader's next three chapters right (`NextChapters.tsx`). `ContinueCard.tsx` removed.
+- Avatar menu on every page (`AccountMenu.tsx`, `Account.tsx`): chapters read, the way back in, sign out. The landing page had no sign-out before.
+  Signing out does a full load of `/sign-in?out=1`, which says the reader's place is saved; if it fails the menu says they are still signed in.
+- Sign-in: scene one side, one action the other; names the chapter when it was reached from a chapter link.
+- Chapter page: scene across the full width, title and subtitle split at the colon, contents by part with only the current part open and a
+  ticked count, next chapter as a scene. Tables, code and note boxes rounded. Privacy page has a scene header.
+- Local note: `.env.local` has BETTER_AUTH_URL on port 3000, so a server on 3100 answers sign-out with 403 "Invalid origin". Start it with
+  `BETTER_AUTH_URL=http://localhost:3100 npx next start -p 3100`.
+- `test-access.mjs`: the home check expects "Continue reading" and "40% read" (it expected "Read the book"; the wording changed on purpose).
+- User said deploy: committed, pushed, `vercel deploy --prod` (2026-12-22).

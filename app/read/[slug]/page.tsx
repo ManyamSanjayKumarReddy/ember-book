@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Account } from "@/components/Account";
+import { Art } from "@/components/Art";
 import { CodeCopy } from "@/components/CodeCopy";
+import { Arrow } from "@/components/landing/Arrow";
+import { Mark as Logo } from "@/components/Mark";
 import { MarkAsRead } from "@/components/MarkAsRead";
 import { OnThisPage } from "@/components/OnThisPage";
 import { ProgressTracker } from "@/components/ProgressTracker";
@@ -11,7 +15,8 @@ import { ScrollProgress } from "@/components/ScrollProgress";
 import { Toc } from "@/components/Toc";
 import { TopBar } from "@/components/TopBar";
 import { requireReader } from "@/lib/access";
-import { chapterName, getChapter, getNeighbours, getToc, type TocEntry } from "@/lib/book";
+import { chapterArt } from "@/lib/art";
+import { chapterLabel, chapterName, getChapter, getNeighbours, getToc, splitTitle, type TocEntry } from "@/lib/book";
 import { getAllProgress } from "@/lib/progress";
 
 export async function generateStaticParams() {
@@ -41,15 +46,26 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
   // stream in when it arrives.
   const progress = getAllProgress(reader.userId);
   const minutes = Math.max(1, Math.round(chapter.words / 230));
+  const [title, subtitle] = splitTitle(chapter.title);
   const plainToc = <Toc toc={toc} current={slug} />;
-  const nextInfo = next ? { slug: next.slug, name: chapterName(next) } : undefined;
+  const nextInfo = next ? { slug: next.slug } : undefined;
 
   return (
     <>
-      <TopBar>
+      <TopBar
+        account={
+          <Suspense fallback={null}>
+            <Account reader={reader} rows={progress} />
+          </Suspense>
+        }
+      >
         <details className="lg:hidden">
-          <summary className="cursor-pointer list-none rounded-md px-2 py-1 text-muted hover:bg-panel">☰</summary>
-          <div className="scroll-quiet absolute left-0 top-14 max-h-[80vh] w-80 overflow-y-auto border-b border-r border-line bg-paper p-4 shadow-lg">
+          <summary aria-label="Contents" className="grid h-9 w-9 cursor-pointer list-none place-items-center rounded-full hover:bg-panel [&::-webkit-details-marker]:hidden">
+            <svg viewBox="0 0 16 16" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+              <path d="M2.5 5h11M2.5 11h7" />
+            </svg>
+          </summary>
+          <div className="scroll-quiet absolute left-0 top-14 max-h-[80vh] w-[min(22rem,100vw)] overflow-y-auto rounded-br-3xl border-b border-r border-line bg-paper p-4 shadow-lg">
             <Suspense fallback={plainToc}>
               <TocWithTicks toc={toc} current={slug} progress={progress} />
             </Suspense>
@@ -57,20 +73,31 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
         </details>
       </TopBar>
       <ScrollProgress />
+      {/* The chapter's scene across the page; the type lines up with the text column below it. */}
+      <header className="on-dark relative isolate overflow-hidden">
+        <Art src={chapterArt(slug, chapter.part)} eager className="-z-10" />
+        <div className="banner-shade absolute inset-0 -z-10" aria-hidden />
+        <div className="px-4 pb-10 pt-24 sm:px-10 sm:pb-14 sm:pt-36 lg:ml-72 xl:mr-64 xl:px-16 2xl:ml-80 2xl:mr-72">
+          <div className="mx-auto max-w-[46rem] 2xl:max-w-[52rem]">
+            <p className="flex items-center gap-2.5 text-lg font-semibold tracking-[-0.03em]">
+              <Logo className="h-7" />
+              {chapterLabel(chapter)}
+            </p>
+            <h1 className="display mt-4 text-5xl leading-[1] sm:text-7xl">{title}</h1>
+            {subtitle && <p className="mt-4 max-w-2xl text-xl leading-snug tracking-[-0.02em] text-white/90 sm:text-2xl">{subtitle.charAt(0).toUpperCase() + subtitle.slice(1)}</p>}
+            <p className="mt-6 text-white/75">{minutes} min read</p>
+          </div>
+        </div>
+      </header>
       <div className="flex w-full">
         <aside className="scroll-quiet sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 overflow-y-auto overflow-x-hidden overscroll-contain border-r border-line px-4 py-6 lg:block 2xl:w-80">
           <Suspense fallback={plainToc}>
             <TocWithTicks toc={toc} current={slug} progress={progress} />
           </Suspense>
         </aside>
-        <main className="min-w-0 flex-1 px-6 py-10 sm:px-10 xl:px-16">
+        <main className="min-w-0 flex-1 px-4 py-8 sm:px-10 sm:py-12 xl:px-16">
           <article className="mx-auto max-w-[46rem] 2xl:max-w-[52rem]">
-            <p className="font-sans text-sm font-medium uppercase tracking-widest text-accent">
-              {chapter.label ? (/^\d+$/.test(chapter.label) ? `Chapter ${chapter.label}` : `Appendix ${chapter.label}`) : chapter.part}
-            </p>
-            <h1 className="mt-2 font-serif text-4xl font-semibold leading-tight">{chapter.title}</h1>
-            {chapter.summary && <p className="mt-4 text-lg text-muted">{chapter.summary}</p>}
-            <p className="mt-3 text-sm text-muted">{minutes} min read</p>
+            {chapter.summary && <p className="text-xl leading-relaxed tracking-[-0.01em] text-muted">{chapter.summary}</p>}
             <div
               id="chapter-body"
               className="book-prose prose prose-lg mt-10 max-w-none dark:prose-invert"
@@ -83,19 +110,22 @@ async function Reader({ params }: { params: Promise<{ slug: string }> }) {
             <Suspense fallback={<MarkAsRead slug={slug} initial={false} next={nextInfo} key="pending" />}>
               <Mark slug={slug} progress={progress} next={nextInfo} />
             </Suspense>
-            <nav className="mt-10 grid gap-4 border-t border-line pt-8 sm:grid-cols-2">
-              {prev ? (
-                <Link href={`/read/${prev.slug}`} className="group rounded-2xl border border-line p-4 transition-colors hover:bg-panel">
-                  <p className="flex items-center gap-1.5 text-xs text-muted"><svg viewBox="0 0 16 16" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13 8H3M7 4L3 8l4 4" /></svg> Previous</p>
-                  <p className="font-medium">{chapterName(prev)}</p>
-                </Link>
-              ) : (
-                <span />
-              )}
+            <nav aria-label="Chapters before and after" className="mt-6 space-y-4">
               {next && (
-                <Link href={`/read/${next.slug}`} className="group rounded-2xl border border-line p-4 text-right transition-colors hover:bg-panel">
-                  <p className="flex items-center justify-end gap-1.5 text-xs text-muted">Next <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 8h10M9 4l4 4-4 4" /></svg></p>
-                  <p className="font-medium">{chapterName(next)}</p>
+                <Link href={`/read/${next.slug}`} className="on-dark group relative isolate flex min-h-56 items-end justify-between gap-6 overflow-hidden rounded-3xl p-6 sm:p-8">
+                  <Art src={chapterArt(next.slug, next.part)} className="-z-10 transition-transform duration-700 group-hover:scale-105" />
+                  <span className="banner-shade absolute inset-0 -z-10" aria-hidden />
+                  <span>
+                    <span className="block text-white/80">Next, {chapterLabel(next)}</span>
+                    <span className="display mt-1 block text-3xl leading-[1.05] sm:text-4xl">{splitTitle(next.title)[0]}</span>
+                  </span>
+                  <Arrow className="mb-1 h-7 w-7 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" />
+                </Link>
+              )}
+              {prev && (
+                <Link href={`/read/${prev.slug}`} className="group inline-flex items-center gap-2 text-muted transition-colors hover:text-ink">
+                  <Arrow className="h-4 w-4 shrink-0 rotate-180 transition-transform duration-300 group-hover:-translate-x-0.5" />
+                  Back to {splitTitle(prev.title)[0]}
                 </Link>
               )}
             </nav>
@@ -123,7 +153,7 @@ async function Tracker({ slug, progress }: { slug: string; progress: ProgressRow
   );
 }
 
-async function Mark({ slug, progress, next }: { slug: string; progress: ProgressRows; next?: { slug: string; name: string } }) {
+async function Mark({ slug, progress, next }: { slug: string; progress: ProgressRows; next?: { slug: string } }) {
   const finished = !!(await progress).find((p) => p.slug === slug)?.finished;
   return <MarkAsRead slug={slug} initial={finished} next={next} key={String(finished)} />;
 }

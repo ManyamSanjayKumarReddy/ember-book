@@ -65,7 +65,7 @@ export function OnThisPage({ headings }: { headings: Heading[] }) {
   if (!headings.length) return null;
   return (
     <nav className="text-sm">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">On this page</p>
+      <p className="mb-2 text-sm font-semibold tracking-[-0.02em] text-ink">On this page</p>
       <ul ref={list} className="space-y-1.5 border-l border-line">
         {headings.map((h) => (
           <li key={h.id} className={h.depth === 3 ? "pl-4" : ""}>
@@ -73,7 +73,7 @@ export function OnThisPage({ headings }: { headings: Heading[] }) {
               href={`#${h.id}`}
               data-id={h.id}
               className={`-ml-px block break-words border-l pl-3 leading-snug transition-colors ${
-                active === h.id ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"
+                active === h.id ? "border-accent font-medium text-accent" : "border-transparent text-muted hover:text-ink"
               }`}
             >
               {h.text}

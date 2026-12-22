@@ -59,20 +59,24 @@ export function Search() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-md border border-line px-3 py-1 text-sm text-muted hover:text-ink"
+        className="flex h-9 items-center gap-2 rounded-full bg-panel px-3.5 text-sm text-muted transition-colors hover:text-ink sm:w-56"
       >
+        <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+          <circle cx="7" cy="7" r="4.2" />
+          <path d="M10.2 10.2l3.3 3.3" />
+        </svg>
         <span>Search</span>
-        <kbd className="hidden rounded bg-panel px-1.5 text-xs sm:inline">Ctrl K</kbd>
+        <kbd className="ml-auto hidden text-xs sm:inline">Ctrl K</kbd>
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[10vh]" onClick={() => setOpen(false)}>
-          <div className="w-full max-w-2xl rounded-xl border border-line bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-[10vh] backdrop-blur-sm" onClick={() => setOpen(false)}>
+          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-line bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <input
               ref={input}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search the book: KV cache, perplexity, AVX-VNNI…"
-              className="w-full rounded-t-xl border-b border-line bg-transparent px-4 py-3 outline-none"
+              className="w-full border-b border-line bg-transparent px-6 py-4 text-lg outline-none"
             />
             <div className="max-h-[60vh] overflow-y-auto p-2">
               {error && <p className="p-3 text-sm text-muted">{error}</p>}
@@ -83,7 +87,7 @@ export function Search() {
                   key={r.id}
                   href={`/read/${r.slug}${String(r.id).includes("#") && String(r.id).split("#")[1] ? "#" + String(r.id).split("#")[1] : ""}`}
                   onClick={() => setOpen(false)}
-                  className="block rounded-lg p-3 hover:bg-panel"
+                  className="block rounded-2xl px-4 py-3 hover:bg-panel"
                 >
                   <p className="text-xs text-muted">{r.label ? `${/^\d+$/.test(r.label) ? "Ch." : "App."} ${r.label} · ` : ""}{r.chapter}</p>
                   <p className="font-medium">{r.section}</p>
