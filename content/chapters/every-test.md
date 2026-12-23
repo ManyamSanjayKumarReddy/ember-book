@@ -3,7 +3,7 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **30 Python test files with 124 tests** and **15 Rust unit tests**. This appendix lists all of them: what
+Ember has **34 Python test files with 148 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
@@ -262,7 +262,34 @@ These run on the laptop and on the L4. "Same text" means greedy replies, token f
 | `test_pool.py` | `test_pause` | replies interrupted at any point continue | same text | 25 |
 | | `test_least_recently_used_leaves`, `test_busy_models_take_turns`, `test_fair_steps`, `test_no_room_and_cancel` | who leaves; three busy models with room for one all answer; equal shares of time; cancelling while waiting | same text as alone | 25 |
 
-## B.17 Rust unit tests (`cargo test`)
+## B.17 One layout, and mixture of experts (Chapters 26 and 27)
+
+| File | Test | Checks | Threshold | Chapter |
+|---|---|---|---|---|
+| `test_q4_slices.py` | `test_unpack` | the kernel that unpacks the CUDA kernel's layout to bf16 | bit for bit | 26 |
+| | `test_products` | the Triton kernel for 1–8 rows on that layout | only the final rounding to bf16 is lost (1.01 × 2⁻⁸ on a GPU) | 26 |
+| `test_q4_single.py` (GPU only) | `test_back_to_the_file` | the file's own order rebuilt from the one layout | bit for bit | 26 |
+| | `test_every_kernel` | every kernel that may read the layout, vs float64 | < 1e-2 | 26 |
+| | `test_model` | the model's scores with one layout vs float32 | mean error < 1.15 × that of three layouts | 26 |
+| `test_fused_ops.py` | `test_sum_parts` | one kernel that adds a split product's parts vs PyTorch's two | exact | 26 |
+| `test_moe.py` | `test_logits_match_hugging_face` | Granite MoE, and a small random Qwen3-MoE | < 1e-3, same top token everywhere | 27 |
+| | `test_pieces_and_batches` | a prompt in pieces, several users together, vs each alone | < 1e-3 | 27 |
+| | `test_int8` | int8 experts vs float32 | ≥ 93% same top token, KL < 0.01 | 27 |
+| | `test_sleep`, `test_chat` | text after a sleep; the capital of Japan | same text; "Tokyo" | 27 |
+| `test_gpt_oss.py` | `test_values` | the 16 MXFP4 values and their scales | exact | 27 |
+| | `test_experts_on_the_cpu` | the CPU's experts vs unpacked weights | < 1e-5 | 27 |
+| | `test_plan` | the tiles, also when all tokens want the same experts | every pair in exactly one tile; the same plan from every sorter | 27 |
+| | `test_expert_kernels` | the Triton expert kernels, with the scale bytes of the real file (115–136) | 1e-5 in float32, 2e-2 in bf16; bytes above 192 are refused | 27 |
+| | `test_lanes` | the weight order the CUDA kernel reads | exact | 27 |
+| | `test_cuda_kernels` | all configurations of the CUDA kernel (GPU only) | < 2e-2, and the same result twice | 27 |
+| | `test_attention_with_sinks_and_window` | attention with sinks and a sliding window, vs a plain version | < 2e-5 | 27 |
+| | `test_random_model_matches_hugging_face` | a small random gpt-oss | < 1e-3 | 27 |
+| | `test_pieces_batches_and_kernels` | pieces, batches, and every kernel against the CPU path | < 2e-3 | 27 |
+| | `test_sleep`, `test_harmony` | waking; channels split into answer and thinking | exact | 27 |
+| | `test_real_layers_match_hugging_face` | the first four layers of gpt-oss-20b | < 1e-2, same top token everywhere (measured 7e-5) | 27 |
+| `test_pool.py` | `test_joining_is_fair` | busy models get equal steps, whatever they used before and whoever starts first (no model needed) | 500 of 1,000 each, ± 1 | 26 |
+
+## B.18 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -282,7 +309,7 @@ These run on the laptop and on the L4. "Same text" means greedy replies, token f
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.18 Tests that caught real bugs
+## B.19 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -322,10 +349,17 @@ Most tests passed the first time. The ones that didn't are the reason the princi
   0 bytes; the test now counts only them.
 - **What no test caught** (Chapter 25): pinned memory rounded up to powers of two. Small test models hide it. The
   scoreboard found it by loading three large models. There is a test for it now.
+- **A kernel that was less exact than thought** (Chapter 26): with one layout, the model's mean error rose from 0.114 to 0.137. The
+  scales folded into bf16 weights were the reason. Up to 16 rows only the exact kind is allowed now.
+- **Two tests that could not fail** (Chapter 27). The tiny Qwen3-MoE gave scores near zero, so any code passed; it now has larger random
+  weights. And the MXFP4 test used scale bytes from 119 to 124, while the real file has 115 to 136 and the first kernel overflowed
+  above 128. Reading, not a red test, found both.
+- **A test that fails every second time** (Chapter 26): `test_fair_steps` was not flaky. The order in which two requests arrive
+  decided whether it met a real fault in the fairness rule. Fixed, with a test that tries every order.
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.19 This book's own site
+## B.20 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:

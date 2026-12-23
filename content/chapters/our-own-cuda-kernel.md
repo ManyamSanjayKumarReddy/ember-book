@@ -56,7 +56,7 @@ Four small things, each found during Chapter 22 and each worth fixing before new
 - **Remove a knob that does nothing.** `EMBER_SWITCH_MS` was added to test whether Python's GIL caused the async
   slowdown (Chapter 22). It didn't; a hidden sync did. A setting that has no effect is still code to maintain, and it
   misleads the next reader.
-- **Rename "S4 code" to "code".** In the vision (Chapter 26), S4 is a sleeping model waking up. One name for two
+- **Rename "S4 code" to "code".** In the vision (Chapter 28), S4 is a sleeping model waking up. One name for two
   things would confuse every later result. Old result files keep their names.
 - **A compiler in the test image** (`g++`, `ninja`), which this chapter's CUDA kernel needs anyway.
 
@@ -388,7 +388,7 @@ memory is a few megabytes.
 - After two scoreboard failures (a missing header in vLLM's image, a 1.74 GiB start-up copy), Ember beats vLLM on
   real code in bf16 (1,036 vs 996 tok/s) and in 4-bit (1,315 vs 1,299). The first token is still 0.5 s behind.
 
-**Next:** Chapter 24 takes on the first three of these; Chapter 26 is the plan they all belong to:
+**Next:** Chapter 24 takes on the first three of these; Chapter 28 is the plan they all belong to:
 - the compiled kernel built into the Docker image;
 - 4-bit at 128 users: larger tiles per warp;
 - a FlashAttention-2-style prompt kernel for the first token on long contexts;

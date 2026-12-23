@@ -795,4 +795,27 @@ play, then with sound and the browser's controls; the poster returns at the end.
 - **Appendix A:** 210 terms (+12). **B:** 30 files / 124 tests, new B.16, renumbered B.17–B.19, two more caught problems. **C:** 7 new rows.
 - **Landing page:** a seventh card (full width), 97 build steps, "~$23" of GPU time (~$15.70 before + ~$7.40 estimated from machine hours).
 - **Checks:** build and lint clean; `test:access` all passed on port 3100 (75 checks); landing page screenshot; server stopped by pid.
-- **Not committed, not deployed:** waits for the user's word. The laptop numbers (Chapter 17) are still owed.
+- **Committed (`163ebd9`) and deployed** the same day, on the user's word. The laptop numbers (Chapter 17) are still owed.
+
+## 2026-12-23: Daily update 9: the night run and mixture of experts (engine Steps 99–106)
+
+**Plan** (user: "please update the book as well"):
+- **Chapter 26, "One copy of the weights"** (`one-layout-overnight.md`, Part VII, Steps 99–102): how the agent worked alone, the memory that stayed
+  behind, one 4-bit layout instead of three, one user of the 7B (target missed), vLLM's sleep mode on 72 GB of RAM.
+- **Chapter 27, "Mixture of experts"** (`mixture-of-experts.md`, new Part VIII, Steps 103–106): routing, MXFP4, sliding window, sinks, YaRN, harmony,
+  routing in a CUDA graph, the lost scoreboard, the CUDA kernel.
+- **The vision becomes Chapter 28**, Part IX: scoreboard, built rows, stage 11, every reference. "Later" notes in Chapters 24 and 25.
+- **Appendices, landing page, part lists.** Concepts explained, not only results: the user asked for that depth in the study guide.
+- **Checks:** lint, build, `test:access` on port 3100, a look at the new pages. Commit and deploy only on the user's word.
+
+**Done:**
+- **Chapters 26 and 27** written; the vision is Chapter 28 (Part IX). Numbers come from the engine's build log, Steps 99–106.
+- **An engine fault told in §26.8:** `test_fair_steps` failed about every second time because of a real unfairness between models (Step 94). Found while
+  writing, fixed in the engine (Step 106b) before this update went out.
+- **Appendix A:** 226 terms (+16). **B:** 34 files / 148 tests, new B.17, renumbered B.18–B.20, three more caught problems. **C:** 12 new rows.
+- **Landing page:** eighth card (Part VIII), 106 build steps, "~$29" of GPU time ($15.70 + $7.40 + $4.96 + $1.35).
+- **Fixed on the way:** the code font drew `<|` as an arrow (ligatures are off in code now). A formula written as `$$…$$` on one line is set as small
+  inline math: put the `$$` on their own lines.
+- **Checks:** build and lint clean; `test:access` all passed on port 3100 (77 checks); new pages looked at on desktop, no sideways scroll on a phone;
+  server stopped by pid.
+- **Committed, pushed and deployed** on the user's word. The laptop numbers (Chapter 17) are still owed.

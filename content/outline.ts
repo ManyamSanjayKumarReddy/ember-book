@@ -106,11 +106,26 @@ export const OUTLINE: OutlinePart[] = [
         title: "Models that sleep: wake in a fraction of a second, and share one GPU",
         label: "25",
       },
+      {
+        slug: "one-layout-overnight",
+        title: "One copy of the weights: a night of repairs by an agent",
+        label: "26",
+      },
     ],
   },
   {
-    title: "Part VIII: Where Ember goes next",
-    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "26" }],
+    title: "Part VIII: Mixture of experts",
+    chapters: [
+      {
+        slug: "mixture-of-experts",
+        title: "Mixture of experts: OpenAI's gpt-oss-20b on one GPU",
+        label: "27",
+      },
+    ],
+  },
+  {
+    title: "Part IX: Where Ember goes next",
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "28" }],
   },
   {
     title: "Appendices",

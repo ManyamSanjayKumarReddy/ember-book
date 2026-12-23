@@ -132,7 +132,8 @@ rules decides the rest:
 - **Room:** if the model doesn't fit, idle ones leave, least recently used first.
 - **Turns:** if the others are busy, each holds the GPU for 2 seconds at a time. Its unfinished replies are paused, their
   conversations go to RAM, and they continue later with the same text.
-- **Fairness:** of the models that do fit together, the one that has used the least GPU time takes the next step.
+- **Fairness:** of the models that do fit together, the one that has used the least GPU time takes the next step. (The first
+  version of this rule had a fault that was found and fixed later: §26.8.)
 
 The note from §25.2 paid off here. Memory given up by one model is mapped straight behind the next, without going back to
 the driver:
@@ -217,8 +218,11 @@ sleeping servers may wake, so the test contains one, with Ember's rules.
   of those three layouts, so Ember's models have to take turns. At p95 that is almost seven times slower.
 - **One user on the 7B:** 39 tok/s, against 53 for vLLM and 51 for Ollama.
 
+> **Later:** Chapter 26 works on both. With one weight layout instead of three the awake 7B takes 9.6 GB, all three models stay awake,
+> and p95 falls to 0.44 s (vLLM 0.28). One user of the 7B gets 51.5 tok/s.
+
 **What is open:** vLLM on the large mix. Its three processes held 19 GB of RAM before the 7B went to sleep. A machine with
-more RAM would run it, so this is not a speed win.
+more RAM would run it, so this is not a speed win. (Chapter 26 ran it on one: p95 3.2 s for Ember, 16.9 for vLLM.)
 
 **How far to trust this:** Ember's rows for the models that fit are medians of three runs. Everything else ran once, and
 the machine itself turned out to vary by 10–20%.
@@ -260,7 +264,5 @@ was planned, mostly because of the hang. All GPU work so far comes to about **\$
   7B takes too much GPU memory.
 - A library's rounding rule took a whole machine down, and a scoreboard found it.
 
-**Next:** Chapter 26 is the plan these steps belong to. What comes next:
-- mixture-of-experts models and gpt-oss-20b;
-- the CPU measurements Chapter 17 still owes;
-- a smaller awake 7B, the largest loss on this scoreboard.
+**Next:** Chapter 26 works through the losses: an agent, alone for a night, finds the memory that stays behind and gives the 7B one
+weight layout instead of three.

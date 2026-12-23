@@ -108,7 +108,7 @@ export default async function Home() {
           </Reveal>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {BUILD.map((b, i) => (
-              <Reveal key={b.title} delay={(i % 3) * 90} className={i === BUILD.length - 1 && i % 3 === 0 ? "sm:col-span-2 lg:col-span-3" : undefined}>
+              <Reveal key={b.title} delay={(i % 3) * 90} className={i === BUILD.length - 1 && i % 3 === 1 ? "lg:col-span-2" : undefined}>
                 <Link href={`/read/${b.slug}`} className="lift group relative flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-paper p-6">
                   <span className="relative -mx-6 -mt-6 mb-6 block h-36 overflow-hidden bg-[#0f0e0d]">
                     <Art src={chapterArt(b.slug, `${b.part}:`)} className="transition-transform duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105" />
@@ -182,7 +182,7 @@ export default async function Home() {
 }
 
 /** Steps in the engine's build log (docs/BUILD_LOG.md) so far. */
-const BUILD_STEPS = 97;
+const BUILD_STEPS = 106;
 
 const BUILD = [
   { part: "Part I", slug: "the-transformer-from-scratch", title: "A transformer by hand", text: "Every layer written out and checked number by number against Hugging Face." },
@@ -192,6 +192,7 @@ const BUILD = [
   { part: "Part V", slug: "many-users-paged-kv", title: "Many users at once", text: "One pass over the weights for everyone, a paged KV cache and a prefix cache of shared blocks." },
   { part: "Part VI", slug: "onto-the-gpu", title: "Onto the GPU", text: "A rented L4 under a hard budget, Triton kernels debugged on a laptop, 4-bit weights, our own 4-bit CUDA kernel, and a scoreboard against vLLM and SGLang on the same GPU, synthetic and real code." },
   { part: "Part VII", slug: "models-that-sleep", title: "Models that sleep", text: "An idle model gives its GPU memory away and wakes in a fraction of a second, conversations kept. Several models share one GPU." },
+  { part: "Part VIII", slug: "mixture-of-experts", title: "Mixture of experts", text: "OpenAI's gpt-oss-20b on one 24 GB GPU: 32 small networks per layer, four per token, chosen without leaving the GPU, and a kernel of our own that brings it level with vLLM." },
 ];
 
 function StartLink({ slug, label = "Start reading" }: { slug?: string; label?: string }) {

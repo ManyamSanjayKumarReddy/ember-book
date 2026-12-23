@@ -239,6 +239,10 @@ html {
 .book-prose :is(th, td) {
   padding: 0.7rem 1.1rem !important;
 }
+/* `<|` and `|>` are characters to read, not arrows */
+.book-prose code {
+  font-variant-ligatures: none;
+}
 .book-prose :not(pre) > code {
   background: var(--code-bg);
   border-radius: 0.3rem;

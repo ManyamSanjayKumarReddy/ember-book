@@ -26,7 +26,8 @@ const PARTS: [string, StaticImageData][] = [
   ["Part V:", cache],
   ["Part VI:", cores],
   ["Part VII:", night],
-  ["Part VIII:", hills],
+  ["Part VIII:", coals],
+  ["Part IX:", hills],
   ["Appendices", smoke],
 ];
 const CHAPTERS: Record<string, StaticImageData> = {
@@ -40,6 +41,7 @@ const CHAPTERS: Record<string, StaticImageData> = {
   "closing-the-gap": stream,
   "our-own-cuda-kernel": circuit,
   "level-with-vllm": batch,
+  "one-layout-overnight": smoke,
 };
 
 export const partArt = (part: string) => PARTS.find(([p]) => part.startsWith(p))?.[1] ?? smoke;

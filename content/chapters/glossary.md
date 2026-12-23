@@ -41,6 +41,12 @@ the low **nibble** (bits 0–3) and the high nibble (bits 4–7). Unpacking is t
 
 *Chapters 12–16.*
 
+### Ablation
+Taking one part out of a system and measuring the rest, to see what the part costs. With a kernel the output is then nonsense; only the
+time counts.
+
+*Chapter 27.*
+
 ### Achieved bandwidth
 
 For a kernel that mainly reads memory (like a matrix-vector product reading a weight matrix once): bytes it must read
@@ -116,6 +122,12 @@ different things (grammar, names, …). In **GQA**, several query heads *share* 
 See Chapter 2.
 
 *Chapters 2–4.*
+
+### Attention sink
+One more score per head in the softmax that belongs to no token. A head with nothing to say gives it the weight and adds almost
+nothing, instead of having to look at some token.
+
+*Chapter 27.*
 
 ### Attention, queries / keys / values (Q, K, V)
 
@@ -348,6 +360,12 @@ users' decode tokens, so it doesn't freeze everyone else's streaming.
 
 *Chapter 8.*
 
+### Compiling GPU kernels without a GPU
+A compiler needs to know the GPU's type, not have one. Ember's Triton kernels can be compiled for an L4 on any machine, so mistakes
+and too much shared memory show up for free.
+
+*Chapter 27.*
+
 ### Consistent rounding (letting errors cancel)
 
 When an approximate result is computed as several terms (e.g. Σ(q−32)·x = Σq·x − 32·Σx), compute all of them
@@ -371,6 +389,12 @@ down just as much, so the cause had to be shared: the test client, not the engin
 looked like an Ember bug.
 
 *Chapter 22.*
+
+### Counting sort
+Sorting without comparing: count how often each value occurs, and the counts say where each value's places begin. Very fast when there are
+few possible values, such as 32 experts.
+
+*Chapter 27.*
 
 ### CPU cache (L1 / L2 / L3)
 
@@ -464,7 +488,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 26.*
+*Chapter 28.*
 
 ### Draft cost and fixed per-step costs
 
@@ -502,7 +526,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 26.*
+*Chapter 28.*
 
 ### Expected tokens per round
 
@@ -648,6 +672,19 @@ more bytes for the scales (G = 32 with fp16 s and m: 4 + 32/32 = 5 bits per weig
 contributes s·Σ(q·x) + m·Σx, so the kernel never needs to rebuild the weights.
 
 *Chapters 6, 20.*
+
+### Grouping by expert, ragged matmul
+In a batch each token wants other experts. Sorting the tokens by expert means that each expert's weights are read once for all its tokens. The
+groups have different sizes ("ragged"), so the work is cut into tiles: expert, first row, number of rows. How many tiles there can be at most
+depends only on the number of tokens, so the step can be a CUDA graph.
+
+*Chapter 27.*
+
+### Harmony, channels
+gpt-oss's chat format. A reply consists of messages in channels: `analysis` is the model thinking, `final` the answer. The server sends the
+answer as `content` and the thinking as `reasoning_content`; the thinking is left out of the next turn's prompt.
+
+*Chapter 27.*
 
 ### Hidden size (residual stream)
 
@@ -822,6 +859,12 @@ replay them with one call).
 
 *Chapter 18.*
 
+### Least privilege
+A program gets exactly the rights it needs. The agent of Chapter 26 could start a GPU through a small helper with a spending limit, but never saw
+the cloud account's sign-in.
+
+*Chapter 26.*
+
 ### Least recently used, turns and fair shares (several models)
 Three rules for one GPU and many models. **Least recently used:** when room is needed, the idle model nobody asked for longest leaves
 first. **Turns:** if the others are busy, each holds the GPU for a while (2 s), its unfinished replies paused in between. **Fair share:** of
@@ -921,6 +964,12 @@ bandwidth ÷ weight bytes, so on this laptop (≈ 20 GB/s), about 4–5 tokens/s
 
 *Chapters 12–16.*
 
+### Mixture of experts (MoE)
+Instead of one MLP a layer has many small ones, the *experts*, and each token uses only a few. The model can store much (all experts) and
+still read little per token. gpt-oss-20b has 32 experts per layer and uses 4: of 21 billion weights a token reads about 3.6.
+
+*Chapter 27.*
+
 ### MLP / SwiGLU
 
 The "thinking" half of each layer: two big matrix multiplies with a non-linearity in between, applied to
@@ -953,6 +1002,12 @@ A chat with several back-and-forth messages. Each turn's prompt = the whole conv
 consecutive turns share a long prefix, which is the perfect case for prefix caching.
 
 *Chapter 7.*
+
+### MXFP4
+4-bit floating point: a sign, two exponent bits and one bit of fraction, so 0, 0.5, 1, 1.5, 2, 3, 4, 6 and the negatives. 32 weights share one
+byte that holds a power of two. 4.25 bits per weight.
+
+*Chapter 27.*
 
 ### Number formats (dtypes): float32, bfloat16
 
@@ -1063,13 +1118,19 @@ its buffers once, and reuses them for every sleep, instead of pinning at the mom
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
 
-*Chapter 26.*
+*Chapter 28.*
 
 ### Poisson arrivals
 Requests that come at random moments with a fixed average rate, as from many independent users. Fairer than a steady beat: some
 moments are crowded, others empty.
 
 *Chapter 25.*
+
+### Power limit
+The most a card may draw, 72 W for an L4. At the limit it lowers its clock. A part of the work that does little is then a rest for the card;
+remove it, and the other parts run slower.
+
+*Chapter 27.*
 
 ### Pre-shuffled weight layouts (Marlin, tinygemm)
 
@@ -1318,6 +1379,12 @@ its processes serves one model.
 
 *Chapter 25.*
 
+### Router (mixture of experts)
+The small matrix in a mixture-of-experts layer that gives each token one score per expert. The best few are used, their outputs added with the
+softmax of the scores as weights. Not the router in front of several servers.
+
+*Chapter 27.*
+
 ### Rust, Cargo, crate
 
 **Rust** is a systems programming language: as fast as C/C++, but its compiler refuses many memory bugs
@@ -1414,6 +1481,12 @@ it off) and keeps the used KV pages in CPU RAM while the model sleeps; each conv
 when that conversation continues (KV-preserving sleep).
 
 *Chapter 25.*
+
+### Sliding-window attention
+A token sees only the last few positions (128 in every second layer of gpt-oss). The layers between see everything, so far information still
+arrives.
+
+*Chapter 27.*
 
 ### SM, warp, thread block
 
@@ -1727,7 +1800,7 @@ will meet, or keep such integers fixed (e.g. rounded up to a multiple of 16).
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 26.*
+*Chapter 28.*
 
 ### Unpack once, then a library matmul
 
@@ -1756,12 +1829,18 @@ rate** is the fraction of guessed tokens the target agrees with. It decides the 
 
 *Chapter 9.*
 
+### Virtual addresses that are never given back
+A range of GPU addresses costs no memory but stays taken until it is freed. A program that loads and unloads models for weeks should give
+them back.
+
+*Chapter 26.*
+
 ### VRAM (GPU memory)
 
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 26.*
+*Chapter 28.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1778,6 +1857,17 @@ kept in float (what we use). **W8A8:** both int8 (what FBGEMM did, and why it fa
 
 *Chapter 6.*
 
+### Warm and cold weights
+A benchmark that repeats one layer finds its weights in the GPU's cache. A real step never does. Measure all layers in turn.
+
+*Chapter 27.*
+
+### Weight layout
+The order in which a matrix's numbers lie in memory. Each kernel has an order it reads fastest. Keeping one copy per kernel costs memory; one order
+for all kernels costs a little speed.
+
+*Chapter 26.*
+
 ### Weight repacking / interleaving 8 rows (`Q4Kx8`)
 
 Rearranging the weights once at load time into the order the kernel reads them. Here 8 weight rows are interleaved, so
@@ -1793,7 +1883,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 26.*
+*Chapter 28.*
 
 ### Work stealing
 
@@ -1802,6 +1892,12 @@ instead of every thread getting an equal share. It would let the slow E-cores he
 the P-cores. Planned for Chapters 10–11.
 
 *Chapter 8.*
+
+### YaRN
+Stretches rotary positions for longer texts: pairs that turn slowly (long distances) are slowed down by the full factor, fast ones (neighbours)
+not at all, those between partly.
+
+*Chapter 27.*
 
 ### Zero-point / asymmetric quantization
 

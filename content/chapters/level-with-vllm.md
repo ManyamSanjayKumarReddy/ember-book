@@ -282,6 +282,9 @@ interleaved runs: 5 for one user and the prompts, 2 for the rest.
 | real code, tok/s | **1,093** | 1,013 | **1,534** | 1,346 |
 | real code, median first token | 2.13 s | **1.94 s** | 2.23 s | **1.89 s** |
 
+> **Later:** Chapter 26 gave 4-bit models one weight layout instead of three. One user of this 1.5B now gets about 5% less (191 against 202
+> tok/s on one machine), still ahead of vLLM, for 2 GB less GPU memory.
+
 - **bf16 is ahead of vLLM on S1, S2 and S3**, from 1 to 128 users.
 - **4-bit at 128 users is at 98% of vLLM** (5,115 against a predicted 5,100). On the first scoreboard, in Chapter 21, it
   was 550 against 5,011.

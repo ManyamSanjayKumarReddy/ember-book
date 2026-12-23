@@ -297,6 +297,18 @@ Chapter 24 with `gpu/ibox.sh run <name>`, on instabox). Each saves its results a
 | `experiments/cpu_sleep.py`, `gpu/sleep95.py` | sleep on a CPU; deep sleep on the GPU | laptop 246–292 ms; deep sleep 211–215 ms from the page cache, seconds from a cold disk | 25 |
 | `gpu/wake95b.py` | the 7B's wake, and memory pieces of 64, 128 and 256 MB | 7B 527–530 ms (vLLM 708); 256 MB pieces win back 13–15 ms | 25 |
 | `gpu/sleepboard.py` | S4–S7 against vLLM and Ollama | §25.7 | 25 |
+| `gpu/leak99.py`, `gpu/streams99.py` | what stays on the GPU when a model is unloaded | one new GPU stream per recording, ~20 MB each, 32 of them; with one shared stream 0 MB after 11 unloads | 26 |
+| `gpu/layouts100.py` | can one 4-bit layout serve every step? | yes: the CUDA kernel's, with split-K for few rows and one kernel that unpacks for the largest prompts | 26 |
+| `gpu/round100.py` | rounding error of one product per kernel | scales after the product 0.17%, unpacked to bf16 0.21%, scales folded in 0.45% | 26 |
+| `gpu/ab100.py`, `gpu/one101.py` | three layouts against one; one kernel that adds the parts, on and off | 7B 18.5 → 9.6 GB and 36.1 → 51.6 tok/s; the single sum 0.13 ms per step | 26 |
+| `gpu/run102.sh` | the three large models on 72 GB of RAM, vLLM's sleep mode included | busy p95 3.2 s (vLLM 16.9); 32 users level | 26 |
+| `gpu/ask104.py` | does the whole gpt-oss-20b give sensible answers? | 20 of 20 questions with known answers | 27 |
+| `gpu/compile_check.py` (laptop) | do the Triton kernels compile for an L4? | finds mistakes and too much shared memory without a GPU | 27 |
+| `gpu/speed104.py` | where gpt-oss's step goes; block sizes on real data | 32 users 93 → 55 ms per step | 27 |
+| `gpu/parts105.py` | the expert kernel with one part taken out at a time | 9.87 ms; without unpacking 6.57, without reading weights 8.88 | 27 |
+| `gpu/board105.py` | gpt-oss-20b against vLLM over HTTP | first 484 vs 655 tok/s for 32 users; with the CUDA kernel 680 vs 665 | 27 |
+| `gpu/sweep106.py`, `gpu/tune106.py` | the CUDA kernel's configurations, one layer repeated and all layers in turn | one token: 0.17 ms repeated, 0.24 in turn (the old kernel 0.217) | 27 |
+| `gpu/profile106.py` | the GPU kernels of one step, by time | sorting 22 → 2 ms per 1,024-token prompt; everything else slower at the 72 W limit | 27 |
 
 ## C.6 Throwaway measurements (not in the repository)
 
@@ -315,5 +327,5 @@ and the chapters:
 | group-128 kernel A/B | is the group-128 prompt kernel worth +0.44% perplexity? | 1.11–1.17×, under the 1.3× bar: dropped | 13 |
 | bf16 diagnosis on Qwen2.5-0.5B (CPU) | why is bf16 50× worse than Hugging Face's? | scores up to 1,676; float32 scores: KL 0.017 → 0.007 (HF 0.004) | 18 |
 | float32 kernel error vs score scale (GPU) | is the kernel's 1.1e-5 a bug? | 7e-7 / 4.7e-6 / 1.1e-5 at ×1 / ×4 / ×8; exact exp changed nothing: rounding, not a bug | 18 |
-| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.19 (the site) |
+| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.20 (the site) |
 | `OMP_WAIT_POLICY=PASSIVE` | are PyTorch's spinning threads stealing cores? | 4-bit PyTorch path 269 → 125 ms, but int8 110 → 173 ms: not a default | 13 |

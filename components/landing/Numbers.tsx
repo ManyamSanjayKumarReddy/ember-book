@@ -55,7 +55,7 @@ export function Numbers() {
       </Reveal>
       <Reveal delay={60} className="lg:col-span-5">
         <div className={`${tile} min-h-[15rem] bg-panel`}>
-          <p className={`${figure} text-accent`}>~$23</p>
+          <p className={`${figure} text-accent`}>~$29</p>
           <div className="mt-8">
             <p className="text-2xl font-semibold tracking-[-0.035em]">of rented GPU time so far</p>
             <p className="mt-1 text-muted">An L4 by the second, nothing left running</p>

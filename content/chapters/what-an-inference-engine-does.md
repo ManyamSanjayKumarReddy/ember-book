@@ -218,8 +218,11 @@ taken under), and doesn't hide the dead ends.
   than bf16, async scheduling, a 4-bit kernel of our own in CUDA, and a scoreboard against vLLM and SGLang on the
   same GPU, on synthetic requests and on real code (in bf16 ahead of vLLM from 1 to 128 users).
 - **Part VII: Many models.** Models that sleep when idle and wake in a fraction of a second with their conversations
-  intact, several models sharing one GPU, and a scoreboard against vLLM and Ollama.
-- **Part VIII: Where Ember goes next.** The vision, what is won and lost so far, and the plan to a first release.
+  intact, several models sharing one GPU, and a scoreboard against vLLM and Ollama. Then a night of repairs by an agent working
+  alone.
+- **Part VIII: Mixture of experts.** OpenAI's gpt-oss-20b on one GPU: routing, 4-bit floating-point weights, and a kernel
+  that brings it level with vLLM.
+- **Part IX: Where Ember goes next.** The vision, what is won and lost so far, and the plan to a first release.
 
 ## Summary
 

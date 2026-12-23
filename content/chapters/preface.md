@@ -83,5 +83,5 @@ Every chapter has the same shape:
 
 The book is updated as the project continues. Parts V and VI are written this way, as the work happened: each
 chapter of Part VI on the day its GPU kernels ran. Part VII adds
-models that sleep and wake without losing their conversations, and several models on one GPU. Part VIII describes what comes
-next, and its chapters will be written the same way, step by step.
+models that sleep and wake without losing their conversations, and several models on one GPU, and tells of a night in which an AI agent
+repaired what that had left open. Part VIII runs a mixture-of-experts model, gpt-oss-20b. Part IX describes what comes next, and its chapters will be written the same way, step by step.
