@@ -34,13 +34,13 @@ later. Nothing here is a result until a later chapter measures it.
 
 > **Changed on 28 December 2026: the focus is coding agents on one NVIDIA GPU.**
 >
-> *Ember is the local engine for agents. It never re-reads what it already knows, and it tells you why when something goes wrong.*
+> *Run coding agents on your own GPU. Know why when something goes wrong.*
 >
 > **Why.** A look at the titles of 21,197 issues opened in 2026 for Ollama, llama.cpp, vLLM, LM Studio and oMLX, and at 1,628 comments on Hacker News, showed where developers
 > struggle: agents read the whole prompt again at every step, tool calls disappear without a message, and memory is guesswork. The counts are rough, and Reddit is missing. Being as fast as vLLM gives nobody
 > a reason to switch.
 >
-> **What comes first now:** tool calls that never vanish, a report for each request ("why was this slow?"), a memory plan at the start, a public agent benchmark, then the Qwen3.5 family and structured output.
+> **What comes first now:** tool calls that never vanish, a report for each request ("why was this slow?"), a memory plan at the start, the Qwen3.5 to 3.8 models, a public agent benchmark, then structured output.
 > **What is paused:** the last 1–2% against vLLM, and new speed work for CPUs. Ember still runs on them.
 >
 > **How we will know:** agents finish real tasks without a silent failure, the benchmark shows something Ember clearly does better, and ten people outside use it. If not, Ember stays a teaching project.

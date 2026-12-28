@@ -31,9 +31,10 @@ export default async function Home() {
           <Art src={ART.silkHero} eager className="hero-drift -z-10 object-bottom" />
           <div className="absolute inset-x-0 bottom-0 -z-10 h-72 bg-[linear-gradient(to_bottom,transparent,rgb(12_10_9/0.12)_25%,rgb(12_10_9/0.45)_55%,rgb(12_10_9/0.85)_82%,#0c0a09)]" aria-hidden />
           <Reveal className="flex w-full flex-col items-center">
-            <h1 className="max-w-[13ch] text-[clamp(46px,7.4vw,108px)] font-medium leading-[0.98] tracking-[-0.055em] text-balance">The local engine for agents</h1>
+            <h1 className="max-w-[15ch] text-[clamp(44px,6.9vw,100px)] font-medium leading-[0.98] tracking-[-0.055em] text-balance">Run coding agents on your own GPU</h1>
             <p className="mt-7 max-w-[50ch] text-[clamp(18px,1.5vw,21px)] leading-[1.55] text-[#d9d2c8] text-pretty">
-              Run open models on your own NVIDIA GPU, for coding agents, your own apps, or a chat. Ember reads only what is new, and tells you why when something is slow.
+              <span className="mb-2 block text-white">Know why when something goes wrong.</span>
+              Ember runs open models on your NVIDIA GPU and reads only what is new. It works for your own apps and chat too.
             </p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
               <a href="/docs/quickstart" className={`${pill} bg-white text-[#1b1917] hover:bg-[#ffe9dd]`}>

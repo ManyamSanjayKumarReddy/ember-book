@@ -64,7 +64,7 @@ try {
   check("auth endpoint up", (await get("/api/auth/ok")).status === 200);
 
   // 1. Signed out: the landing page is public and has no chapter text; chapters, search and progress are not.
-  for (const [path, text] of [["/", "The local engine"], ["/benchmarks", "Results against vLLM"], ["/privacy", "Privacy"], ["/read", "Speculative decoding"]]) {
+  for (const [path, text] of [["/", "Run coding agents on your own GPU"], ["/benchmarks", "Results against vLLM"], ["/privacy", "Privacy"], ["/read", "Speculative decoding"]]) {
     const res = await get(path);
     const html = await res.text();
     check(`no cookie: ${path} is public, without chapter text`, res.status === 200 && html.includes(text) && !html.includes(PROBE), String(res.status));

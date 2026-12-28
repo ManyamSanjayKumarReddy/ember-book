@@ -30,7 +30,7 @@ export async function preview(title: string, line: string) {
             Ember
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-            <div style={{ fontSize: 80, lineHeight: 1.02, letterSpacing: -4 }}>{title}</div>
+            <div style={{ fontSize: 80, lineHeight: 1.02, letterSpacing: -4, textWrap: "balance" }}>{title}</div>
             <div style={{ fontSize: 32, color: "#ffd9b0" }}>{line}</div>
           </div>
         </div>

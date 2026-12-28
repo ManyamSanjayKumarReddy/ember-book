@@ -885,3 +885,7 @@ play, then with sound and the browser's controls; the poster returns at the end.
 - rc4 is on PyPI with `ember connect`, and the engine's repo is public, so the commands and links on the site work.
 - `sync-engine.mjs` reads the engine's new folders; the full results now come from `benchmarks/README.md` alone.
 - `DOCS_ORIGIN` is set on Vercel; `/docs` is Mintlify behind our own address. The `ember` CNAME stays with Vercel.
+
+## New headline (2026-12-28, chosen by the user after the second research)
+
+"Run coding agents on your own GPU", and under it "Know why when something goes wrong." It replaces "The local engine for agents", which promised a difference to vLLM and SGLang that Ember does not have. Changed: front page, page titles, share picture (its title now breaks evenly), footer, access test. Looked at locally in dark mode, 1920 and 500 wide. The vision chapter in the book has the new line too. Live on 28 December, on the user's word.

@@ -55,9 +55,9 @@ export function Footer() {
       <div className="relative z-10 mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.85fr] lg:gap-14">
         <Reveal className="flex flex-col justify-between text-center lg:text-left">
           <p className="display text-4xl leading-[1.05] sm:text-5xl">
-            The local engine
+            Run coding agents
             <br />
-            for agents
+            on your own GPU
           </p>
           <div className="mt-6 text-xs leading-relaxed text-muted">
             <p>© {2026} Ember. The engine is Apache 2.0, the book is free to read.</p>

@@ -1,9 +1,9 @@
 import { preview, size } from "@/lib/preview";
 
-export const alt = "Ember, the local engine for agents";
+export const alt = "Ember: run coding agents on your own GPU";
 export const contentType = "image/png";
 export { size };
 
 export default function OpengraphImage() {
-  return preview("The local engine for agents", "It reads a prompt once, and says why when something goes wrong");
+  return preview("Run coding agents on your own GPU", "Know why when something goes wrong");
 }

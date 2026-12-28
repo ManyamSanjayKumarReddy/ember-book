@@ -13,10 +13,10 @@ const DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? "https://ember.theskilledguru.com"),
-  title: { default: "Ember, the local engine for agents", template: `%s · Ember` },
+  title: { default: "Ember: run coding agents on your own GPU", template: `%s · Ember` },
   description: DESCRIPTION,
-  openGraph: { type: "website", siteName: "Ember", title: "The local engine for agents", description: DESCRIPTION },
-  twitter: { card: "summary_large_image", title: "The local engine for agents", description: DESCRIPTION },
+  openGraph: { type: "website", siteName: "Ember", title: "Run coding agents on your own GPU", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Run coding agents on your own GPU", description: DESCRIPTION },
 };
 
 // Before the first paint: marks that scripts run (the landing page's scroll animations need it) and sets the colour
