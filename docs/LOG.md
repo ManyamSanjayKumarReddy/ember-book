@@ -889,3 +889,7 @@ play, then with sound and the browser's controls; the poster returns at the end.
 ## New headline (2026-12-28, chosen by the user after the second research)
 
 "Run coding agents on your own GPU", and under it "Know why when something goes wrong." It replaces "The local engine for agents", which promised a difference to vLLM and SGLang that Ember does not have. Changed: front page, page titles, share picture (its title now breaks evenly), footer, access test. Looked at locally in dark mode, 1920 and 500 wide. The vision chapter in the book has the new line too. Live on 28 December, on the user's word.
+
+## Share picture like the front page (2026-12-28)
+
+The user wants the link preview to look like the front page's hero, not the hills. `lib/preview.tsx`: the silk light (as a JPEG, the image renderer takes no WebP), logo and headline centred. Check on this machine; deploy only on the user's word.
