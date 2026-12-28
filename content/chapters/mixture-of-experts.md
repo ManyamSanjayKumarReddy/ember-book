@@ -327,7 +327,4 @@ to about **\$29**.
 - With a new CUDA kernel, 32 users went from 494 to 680 tok/s (vLLM 665), and a 1,024-token prompt from 302 to 191 ms (vLLM 191).
 - Two tests in this chapter passed because they could not fail.
 
-**Next:** Chapter 28 is the plan these steps belong to. What comes next:
-- stronger speculative decoding, the rest of Stage 11;
-- Granite MoE and Qwen3-MoE on a GPU, where they have not run yet;
-- the CPU measurements Chapter 17 still owes.
+**Next:** Chapter 28 comes back to guessing: a check for many users in one GPU step, and a head that lets gpt-oss-20b guess its own next words.

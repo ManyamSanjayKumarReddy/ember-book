@@ -11,6 +11,7 @@ const PARTS: { id: "prefix" | "sampler" | "accept"; question: string; slug: stri
     notes: [
       ["Look up which parts of this prompt were read before.", 1],
       ["Keep the last token out: it is always worked out again, because the next word depends on it.", 3],
+      ["Some models, such as Qwen3.5, can only go on from a place where their state was saved. For them, step back to the last such place.", 7],
       ["Nothing known? Then start from the beginning.", 2],
       ["Otherwise take over the known parts, and read on from where they end.", 3],
     ],

@@ -9,7 +9,7 @@ const OUT = path.join(ROOT, "content", "engine");
 const DOCS = path.join(ROOT, "mintlify");
 const SITE = "https://ember.theskilledguru.com";
 const REPO = "https://github.com/ManyamSanjayKumarReddy/ember/blob/main/";
-const GUIDES = ["quickstart", "agents", "apps", "models", "configuration", "api", "docker", "how-it-works", "troubleshooting"];
+const GUIDES = ["quickstart", "agents", "apps", "models", "memory", "configuration", "api", "docker", "how-it-works", "troubleshooting"];
 
 const read = (f) => fs.readFile(path.join(ENGINE, f), "utf8");
 
@@ -32,6 +32,7 @@ const ABOUT = {
   agents: ["OpenCode, other agents, and what to do when a step is slow or goes wrong.", "bot"],
   apps: ["Talk to a model in the browser, the terminal, or from your own program.", "message-circle"],
   models: ["What runs today, how it was checked, and what comes next.", "boxes"],
+  memory: ["What fits on your GPU, and what Ember keeps for the next message.", "memory-stick"],
   configuration: ["Every setting: flags, one YAML file, environment variables.", "sliders-horizontal"],
   api: ["Endpoints, tool calls, the report for each request, keys and limits.", "plug"],
   docker: ["CPU and GPU images, compose, Open WebUI.", "container"],

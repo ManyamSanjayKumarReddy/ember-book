@@ -42,6 +42,7 @@
         "pages": [
           "agents",
           "apps",
+          "memory",
           "docker"
         ]
       },

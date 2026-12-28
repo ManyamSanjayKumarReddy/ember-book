@@ -309,6 +309,14 @@ Chapter 24 with `gpu/ibox.sh run <name>`, on instabox). Each saves its results a
 | `gpu/board105.py` | gpt-oss-20b against vLLM over HTTP | first 484 vs 655 tok/s for 32 users; with the CUDA kernel 680 vs 665 | 27 |
 | `gpu/sweep106.py`, `gpu/tune106.py` | the CUDA kernel's configurations, one layer repeated and all layers in turn | one token: 0.17 ms repeated, 0.24 in turn (the old kernel 0.217) | 27 |
 | `gpu/profile106.py` | the GPU kernels of one step, by time | sorting 22 → 2 ms per 1,024-token prompt; everything else slower at the 72 W limit | 27 |
+| `gpu/spec108.py` | copying and a draft model for 1 to 32 users | 7B code, one user 52 → 160 tok/s; edit 51 → 310; the 1.5B loses up to 3.6% with 32 users | 28 |
+| Steps 109, 110 | EAGLE-3 and P-EAGLE heads for gpt-oss-20b; what can be on by default | EAGLE-3 faster in all 15 cases (+17% to +161%); copying costs 2.1% at worst | 28 |
+| `benchmarks/speculation.py` (Step 111) | Ember and vLLM, each with its own guessing | §28.5 | 28 |
+| `gpu/warm111.py` | why the first 32 users wait | kernels timed for a step size the warm-up missed: 18.5 → 0.27 s for the slowest step | 28 |
+| `gpu/docker_gpu.sh` (Step 117b) | the GPU image on an RTX 4090 | works; 534 tok/s for one user (1.5B, 4 bits), 10,599 for 32 | 29 |
+| `gpu/agent120/run.py` | OpenCode's three tasks | gpt-oss-20b 3 of 3 (86,208 tokens sent, 7,644 read while fixing) | 29 |
+| `gpu/check124.py` | Qwen3.5-0.8B on the GPU against the CPU | largest difference 1.0 × 10⁻⁴; 4 bits cost 7.7% perplexity | 30 |
+| `gpu/session124.sh` | Qwen3.6-27B and Qwen3.5-9B: coding tasks, and speed beside llama.cpp | 3 of 3 each; writing 8–18% slower, reading 12–19% faster | 30 |
 
 ## C.6 Throwaway measurements (not in the repository)
 
@@ -327,5 +335,5 @@ and the chapters:
 | group-128 kernel A/B | is the group-128 prompt kernel worth +0.44% perplexity? | 1.11–1.17×, under the 1.3× bar: dropped | 13 |
 | bf16 diagnosis on Qwen2.5-0.5B (CPU) | why is bf16 50× worse than Hugging Face's? | scores up to 1,676; float32 scores: KL 0.017 → 0.007 (HF 0.004) | 18 |
 | float32 kernel error vs score scale (GPU) | is the kernel's 1.1e-5 a bug? | 7e-7 / 4.7e-6 / 1.1e-5 at ×1 / ×4 / ×8; exact exp changed nothing: rounding, not a bug | 18 |
-| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.20 (the site) |
+| Markdown render timing (this site) | why do chapters open slowly after a pause? | first chapter in a fresh process 3.3 s (Shiki start-up), then 15–45 ms each: now rendered at build time | B.21 (the site) |
 | `OMP_WAIT_POLICY=PASSIVE` | are PyTorch's spinning threads stealing cores? | 4-bit PyTorch path 269 → 125 ms, but int8 110 → 173 ms: not a default | 13 |

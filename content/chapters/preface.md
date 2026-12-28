@@ -8,7 +8,7 @@ the best open-source engine for that machine. It follows one real project, **Emb
 transformer in Python to Rust kernels that process prompts 1.2–1.4× faster than llama.cpp on the same model files.
 
 It is not a survey of inference techniques. Every technique in it was built, tested and measured here, on one
-14 GB laptop with no GPU, and the book reports what happened, including what didn't work.
+14 GB laptop with no GPU and, from Part VI on, on a rented one, and the book reports what happened, including what didn't work.
 
 ## Who it's for
 
@@ -20,7 +20,7 @@ It is not a survey of inference techniques. Every technique in it was built, tes
 
 You'll need to read Python comfortably. Some chapters show Rust, explained as it appears; you don't need to know Rust
 beforehand. The mathematics is matrix multiplication, softmax and a little probability, each introduced when needed.
-You don't need a GPU: everything here runs on an ordinary x86 laptop.
+You don't need a GPU for Parts I to V: they run on an ordinary x86 laptop. The later parts rented one by the hour.
 
 ## What you'll have built by the end
 
@@ -34,14 +34,14 @@ You don't need a GPU: everything here runs on an ordinary x86 laptop.
 - A Docker image that runs it anywhere with one command (Chapter 16).
 - Many users at once: all of them in one pass over the weights, a paged KV cache, and a prefix cache of shared blocks
   (Chapter 17).
-- The first steps on a rented GPU: the engine on CUDA as a reference, and one attention kernel for all users
-  (Chapter 18).
+- On a rented GPU: our own kernels, a speed close to vLLM's and often above it, models that sleep, and a mixture of experts (Chapters 18–28).
+- A package that installs with one command and works with a real coding agent (Chapters 29 and 30).
 
 ## How this book was written
 
 Ember was built one step at a time, and every step was **written down before it was done**: the plan, the reason, the
 prediction. The result was written down after, whether it matched or not. That record, the project's build log, runs
-to 49 steps. A companion file explains every term before the step that needs it.
+to more than 120 steps. A companion file explains every term before the step that needs it.
 
 This book is that log, rewritten for readers. Each chapter covers a group of steps. Its measurements, thresholds and
 quoted code come from the log and the repository, and were checked against them before publishing. Where a chapter

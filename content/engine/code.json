@@ -22,7 +22,7 @@
   "prefix": {
     "file": "ember/kv/prefix_cache.py",
     "lang": "python",
-    "code": "blocks, n, digests = self.pool.match(prompt)\n# Sampling needs logits for the last prompt token, and logits aren't cached, so that\n# token is always recomputed (into a copy of its block, if that block is cached).\nreuse = min(n, len(prompt) - 1)\nif reuse == 0:\n    return cache, 0\nself.hits += 1\ncache.blocks = [self.pool.share(b) for b in blocks[:-(-reuse // BLOCK_SIZE)]]\ncache.length = reuse"
+    "code": "blocks, n, digests = self.pool.match(prompt)\n# Sampling needs logits for the last prompt token, and logits aren't cached, so that\n# token is always recomputed (into a copy of its block, if that block is cached).\nreuse = min(n, len(prompt) - 1)\nif self.states is not None:                     # Step 123: back to the last place whose state was saved\n    known, reuse = reuse, 0\n    cache.on_way = self.states.find(prompt, digests, known)\n    if cache.on_way:\n        cache.state.load(self.states.use(cache.on_way[0]))\n        reuse = cache.state.length\n    cache.lost = known - reuse\nif reuse == 0:\n    return cache, 0\nself.hits += 1\ncache.blocks = [self.pool.share(b) for b in blocks[:-(-reuse // BLOCK_SIZE)]]\ncache.length = reuse"
   },
   "accept": {
     "file": "ember/speculative/accept.py",

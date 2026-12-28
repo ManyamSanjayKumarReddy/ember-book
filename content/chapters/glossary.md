@@ -47,6 +47,12 @@ time counts.
 
 *Chapter 27.*
 
+### Acceptance length
+
+Average tokens per round of guessing and checking, the big model's own token included. 1 means no guess was ever right. Speed-up = acceptance length x time of a plain step / time of a round.
+
+*Chapter 28.*
+
 ### Achieved bandwidth
 
 For a kernel that mainly reads memory (like a matrix-vector product reading a weight matrix once): bytes it must read
@@ -80,6 +86,12 @@ every running request at its maximum length plus this one, so no step can run ou
 recompute later.
 
 *Chapter 17.*
+
+### Agent (coding agent)
+
+A program that gives a model a task and a list of tools, and loops: ask the model, run the tool it asks for, send the result back. It sends the whole conversation again at every step.
+
+*Chapter 29.*
 
 ### Aliasing
 
@@ -488,7 +500,7 @@ and the right test is accuracy (perplexity, KL vs an exact version), not equalit
 A packaged copy of a program with everything it needs (Python, libraries, compiled kernels). `docker run` starts it the
 same way on any machine, which is how vLLM and most servers are deployed. Ember will ship `ember:cpu` and `ember:cuda`.
 
-*Chapter 28.*
+*Chapter 31.*
 
 ### Draft cost and fixed per-step costs
 
@@ -505,6 +517,13 @@ The **target** is the model whose quality you want (Qwen-1.5B). The **draft** is
 model (Qwen-0.5B). They must use the **same tokenizer**, so their token IDs mean the same thing.
 
 *Chapter 9.*
+
+### EAGLE-3 head
+
+A drafter that is not a model of its own but a small layer on top of the big one. The big model has just computed hidden states for the last token, which hold much of what it "is about to say". The head
+reads them (from three depths) and guesses the next tokens. So it can be far smaller than a draft model and still guess well, but it is trained for exactly one big model.
+
+*Chapter 28.*
 
 ### Effective bandwidth
 
@@ -526,7 +545,7 @@ on vectors, not IDs.
 The engine's name from 2026-12-13: models that aren't in use sleep, keeping weights and conversations warm in
 RAM, and wake fast, like embers relighting.
 
-*Chapter 28.*
+*Chapter 31.*
 
 ### Expected tokens per round
 
@@ -731,6 +750,12 @@ used only 2 threads so far. **Dynamic scheduling** (work stealing) lets fast cor
 so slow cores can only help, not hold everyone back.
 
 *Chapters 10–11.*
+
+### Hybrid model
+
+A model with both kinds of layers. In Qwen3.5, every fourth layer has ordinary attention, which finds exact places in the text; the others are cheap and carry the general sense.
+
+*Chapter 30.*
 
 ### Inference engine
 
@@ -1092,6 +1117,12 @@ See Chapter 6.
 
 *Chapter 5.*
 
+### P-EAGLE
+
+An EAGLE head that gives all its guesses in one pass. Placeholder tokens stand where the unknown earlier guesses would be. The usual head needs one pass per guess, because each guess is the input of the next.
+
+*Chapter 28.*
+
 ### Per-call overhead (crossing from Python to Rust)
 
 Each call from Python into Rust converts its arguments (checking numpy arrays' types, shapes and borrows), releases and
@@ -1118,7 +1149,7 @@ its buffers once, and reuses them for every sleep, instead of pinning at the mom
 Copying a model to the GPU layer by layer and starting to compute on the first layers while later ones are still
 copying, so copying and computing overlap instead of running one after the other.
 
-*Chapter 28.*
+*Chapter 31.*
 
 ### Poisson arrivals
 Requests that come at random moments with a fixed average rate, as from many independent users. Fairer than a steady beat: some
@@ -1296,6 +1327,12 @@ Rust (like C++) compiles slowly-but-checked code in *debug* mode and fully optim
 
 *Chapters 10–11.*
 
+### Release candidate
+
+A published version, such as `0.1.0rc5`, that becomes the release if nobody finds a fault in it.
+
+*Chapter 29.*
+
 ### Repetition penalty
 
 Lowers the score of every token the request has already seen (positive scores divided by the penalty, negative ones
@@ -1385,6 +1422,13 @@ softmax of the scores as weights. Not the router in front of several servers.
 
 *Chapter 27.*
 
+### Running state (linear attention)
+
+Ordinary attention keeps a key and a value for every token and looks at all of them for each new one. The *gated linear attention* in three of four layers of Qwen3.5 to 3.8 keeps one matrix per head instead. Each token changes it: old content fades a little, new content is
+written in. Memory and work per token stay the same however long the text is. The price: the past is mixed into one matrix, so it cannot be cut back to an earlier token.
+
+*Chapter 30.*
+
 ### Rust, Cargo, crate
 
 **Rust** is a systems programming language: as fast as C/C++, but its compiler refuses many memory bugs
@@ -1412,6 +1456,12 @@ How the next token is picked from the probabilities:
 - **Repetition penalty:** make tokens already used less likely.
 
 *Chapters 2–4.*
+
+### Saved state
+
+A copy of the running states at one place in the text. A new request can start only from such a place, so what matters is *where* the copies are made: after the instructions, after the person's last message, before a reply and at its end. That is where an agent's next prompt goes on.
+
+*Chapter 30.*
 
 ### Scale after the dot (per-group scaling)
 
@@ -1464,6 +1514,12 @@ GPU tunes as before. vLLM ships such tables for its fused-MoE kernels. Ember: `e
 
 *Chapter 22.*
 
+### Silent failure
+
+The server cannot do what was asked, does something else, and says nothing. The caller then blames the model.
+
+*Chapter 29.*
+
 ### SIMD, AVX2, FMA, registers
 
 **SIMD** ("single instruction, multiple data") means one CPU instruction works on several numbers at
@@ -1496,6 +1552,12 @@ very wide SIMD register). A kernel's threads are split into *thread blocks*; eac
 threads can share that SM's fast on-chip memory (*shared memory*).
 
 *Chapter 18.*
+
+### Solving a chunk at once (triangular system)
+
+Each token's change depends on the changes before it, which would mean one token after the other. Within a chunk of 64 tokens these dependencies are a triangular system of equations, which a GPU solves in one call, for all chunks together. Only the state is handed from chunk to chunk.
+
+*Chapter 30.*
 
 ### Special tokens, EOS / stop tokens
 
@@ -1751,6 +1813,12 @@ A rough rule: 1 token ≈ ¾ of an English word.
 
 *Chapters 2–4.*
 
+### Tool call
+
+The text in which a model asks for a tool, in a form that differs from family to family. The server recognises it and hands it over as data; the agent runs the tool.
+
+*Chapters 29 and 30.*
+
 ### Top-1 agreement, KL divergence
 
 Two more ways to compare a changed model against the original. **Top-1 agreement:** how often both pick
@@ -1800,7 +1868,7 @@ will meet, or keep such integers fixed (e.g. rounded up to a multiple of 16).
 Time from sending a request until the first token of the reply arrives. It includes queueing, reading the prompt and,
 for a sleeping model, waking it.
 
-*Chapter 28.*
+*Chapter 31.*
 
 ### Unpack once, then a library matmul
 
@@ -1840,7 +1908,7 @@ them back.
 The GPU's own memory: very fast (1–3 TB/s, ~50–150× this laptop's RAM) but small (16–80 GB). Weights and the KV cache
 must be in it for the GPU to compute on them, so it is the scarce resource when serving several models or users.
 
-*Chapter 28.*
+*Chapter 31.*
 
 ### W4A8: integer dot products for 4-bit weights
 
@@ -1883,7 +1951,7 @@ decode, which reads every byte once, is not slowed.
 A pre-built Python package file. A wheel with the Rust parts already compiled means `pip install ember-llm` works
 without installing Rust.
 
-*Chapter 28.*
+*Chapter 29.*
 
 ### Work stealing
 

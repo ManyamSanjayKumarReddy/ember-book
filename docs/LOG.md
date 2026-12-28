@@ -893,3 +893,10 @@ play, then with sound and the browser's controls; the poster returns at the end.
 ## Share picture like the front page (2026-12-28)
 
 The user wants the link preview to look like the front page's hero, not the hills. `lib/preview.tsx`: the silk light (as a JPEG, the image renderer takes no WebP), logo and headline centred. Check on this machine; deploy only on the user's word.
+
+## Daily update 8: Chapters 28 to 30, and rc5 (2026-12-28, on the user's word)
+
+- **New Part IX, "Guesses, strangers and agents":** Chapter 28 guessing on the GPU (engine Steps 107–111), Chapter 29 the package, tool calls and the agent tests (Steps 112–121), Chapter 30 Qwen3.5 and saved states (Steps 123–125). The plan is Chapter 31 now, in Part X; every reference to it moved along. Numbers checked against the engine's log.
+- **Also:** eleven new glossary entries; Appendix B with a new B.18 (51 files, 229 tests now); Appendix C with the new measurements; the preface no longer says that no GPU is needed.
+- **Site and docs:** a new guide, Memory; models, coding agents and benchmarks from rc5, the llama.cpp losses included; the prefix-cache code on `/read` has a new part and a note for it.
+- **Checks:** lint, build, `test:access` all passed on a production build; Mintlify without broken links or anchors; `/read` and `/benchmarks` looked at in dark mode, 1920 wide.

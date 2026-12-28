@@ -125,7 +125,7 @@ export default async function Home() {
             <Head title="Connect what you use">Start Ember, point your program at it, and work as usual.</Head>
             <Connect code={code} />
             <p className="mx-auto mt-10 max-w-[70ch] text-center text-[17px] leading-relaxed text-muted">
-              Runs gpt-oss-20b, Qwen2.5, Qwen3, Llama 2 and 3, Mistral 7B, SmolLM2 and Granite-MoE.{" "}
+              Runs gpt-oss-20b, Qwen3.5 to 3.8, Qwen3, Qwen2.5, Llama 2 and 3, Mistral 7B, SmolLM2 and Granite-MoE.{" "}
               <a href="/docs/models" className={link}>
                 How each was checked
               </a>

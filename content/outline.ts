@@ -124,8 +124,28 @@ export const OUTLINE: OutlinePart[] = [
     ],
   },
   {
-    title: "Part IX: Where Ember goes next",
-    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "28" }],
+    title: "Part IX: Guesses, strangers and agents",
+    chapters: [
+      {
+        slug: "guessing-on-the-gpu",
+        title: "Guessing on the GPU: checks for many users, and a drafter that reads the big model's thoughts",
+        label: "28",
+      },
+      {
+        slug: "strangers-and-agents",
+        title: "For strangers and for agents: one wheel, tool calls, and an engine that says why",
+        label: "29",
+      },
+      {
+        slug: "running-states",
+        title: "Models with a running state: Qwen3.5, saved states, and a 27B on one card",
+        label: "30",
+      },
+    ],
+  },
+  {
+    title: "Part X: Where Ember goes next",
+    chapters: [{ slug: "vision-and-roadmap", title: "Vision and roadmap", label: "31" }],
   },
   {
     title: "Appendices",

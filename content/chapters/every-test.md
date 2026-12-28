@@ -3,19 +3,21 @@ title: Every test
 summary: Every automated test in Ember - what each one checks, against what reference, with what threshold, and which chapter it comes from - plus how to run them and the testing principles behind them.
 ---
 
-Ember has **34 Python test files with 148 tests** and **15 Rust unit tests**. This appendix lists all of them: what
+Ember has **51 Python test files with 229 tests** and **15 Rust unit tests**. This appendix lists all of them: what
 each checks, against what reference, and with what threshold. The thresholds are the interesting part. Each one says
 how close "correct" has to be, and the chapters explain why.
 
 ## B.1 How to run them
 
 ```bash
-# Python suites (each file also runs on its own: python tests/test_x.py)
-python -m pytest tests/ -q
+# Python suites, one file at a time
+python -m pytest -q tests/kv/test_prefix_cache.py
 
 # Rust unit tests
 cd rust && cargo test --release
 ```
+
+Since Step 121 the files lie in the same folders as the code they test: `tests/kv/`, `tests/gpu/`, `tests/server/` and so on. The tables below give the file's name only.
 
 Tests that need a model that isn't downloaded, the Rust module (`pip install ./rust`) or a CPU with AVX-VNNI **skip
 themselves** with a message rather than fail. Most run on SmolLM2-135M so they finish in seconds to a minute; a few
@@ -289,7 +291,32 @@ These run on the laptop and on the L4. "Same text" means greedy replies, token f
 | | `test_real_layers_match_hugging_face` | the first four layers of gpt-oss-20b | < 1e-2, same top token everywhere (measured 7e-5) | 27 |
 | `test_pool.py` | `test_joining_is_fair` | busy models get equal steps, whatever they used before and whoever starts first (no model needed) | 500 of 1,000 each, ± 1 | 26 |
 
-## B.18 Rust unit tests (`cargo test`)
+## B.18 Guesses, the package, agents and running states (Chapters 28–30)
+
+| File | Test | Checks | Threshold | Chapter |
+|---|---|---|---|---|
+| `test_speculative_math.py` | `test_sample_then_compare_is_lossless` | sampling first and comparing afterwards gives the big model's own frequencies | sampling noise (200,000 pairs) | 28 |
+| | `test_plan_follows_costs`, `test_costs_forget_the_first_and_cap_outliers` | how many tokens are guessed, from measured costs | exact | 28 |
+| `test_speculative.py` | `test_wrong_guesses_and_graph_steps` | guesses that are wrong at every third place, for several users | the same text as plain decoding | 28 |
+| `test_eagle.py` | `test_eagle3`, `test_p_eagle` | the heads against a second version written from the published formulas | the same guesses, the same text | 28 |
+| `test_settings.py` | `test_every_setting_in_every_way` | each setting by flag, file, model entry and environment | exact | 29 |
+| | `test_errors_name_the_line` | a typo gets its line and the nearest right name | exact | 29 |
+| `test_wheel.py` | `test_no_triton`, `test_old_cpu` | a server on a machine without Triton; a message on a CPU that is too old | runs; no crash | 29 |
+| `test_access.py` | seven tests | keys, limits per minute and at once, no key in a message | 401 and 429 where they belong | 29 |
+| `test_hub.py` | `test_only_what_is_needed` | which files are downloaded, the chat template among them | exact | 29 |
+| `test_choose.py` | `test_choices`, `test_memory_plan` | device, number format and the memory plan for described GPUs | exact | 29, 30 |
+| `test_families.py` | `test_families` | five families as small random models against `transformers` | same top token everywhere | 29 |
+| `test_honest_errors.py` | `test_with_a_server` | eight kinds of request that cannot be served | status 400 with the reason | 29 |
+| `test_tools.py` | nine tests | calls of each family, broken calls, what comes back when a call cannot be read | exact | 29, 30 |
+| | `test_next_prompt_begins_like_the_last` | a reply sent back by an agent gives the same tokens again | exact | 30 |
+| `test_report.py` | `test_causes`, `test_keys_are_apart` | why a prompt was read again; nothing about another key's prompts | exact | 29 |
+| `test_room.py` | `test_they_step_back` | requests that run out of memory step back and go on | the same text word for word | 29 |
+| `test_qwen3_5.py` | `test_random_weights` | the layer with a running state against `transformers` | a little more than `transformers` differs from itself | 30 |
+| `test_qwen3_5_gpu.py` | `test_chunks_in_one_batch` | all chunks of a prompt solved together against one after the other | rounding | 30 |
+| | `test_kernels_and_recorded_steps` | GPU kernels and recorded steps against the plain path | rounding | 30 |
+| `test_saved_states.py` | eleven tests | tool loops, two agents in turns, one that waits, a summary of a long talk, sleep; each answer against an engine without a cache | the same text, and exactly the expected number of tokens from the cache | 30 |
+
+## B.19 Rust unit tests (`cargo test`)
 
 | Test | File | Checks | Chapter |
 |---|---|---|---|
@@ -309,7 +336,7 @@ These run on the laptop and on the L4. "Same text" means greedy replies, token f
 | `workers_wake_up_after_sleeping` | `spin.rs` | workers that went to sleep wake for the next job | 14 |
 | `x8_matches_the_q4k_definition` | `x8.rs` | the interleaved 8-row kernel against the Q4_K definition, m = 1, 3, 4, 7; repacked weights dequantize bit-identically | 15 |
 
-## B.19 Tests that caught real bugs
+## B.20 Tests that caught real bugs
 
 Most tests passed the first time. The ones that didn't are the reason the principles above exist:
 
@@ -356,10 +383,17 @@ Most tests passed the first time. The ones that didn't are the reason the princi
   above 128. Reading, not a red test, found both.
 - **A test that fails every second time** (Chapter 26): `test_fair_steps` was not flaky. The order in which two requests arrive
   decided whether it met a real fault in the fairness rule. Fixed, with a test that tries every order.
+- **A file from an older download** (Chapter 29): two published versions never downloaded gpt-oss's chat template. Every test passed, because
+  our machines had the file already. The list of downloaded files has its own test now.
+- **Tests with old versions** (Chapter 29): the newest PyTorch no longer cleans up memory before it records a CUDA graph, and recordings were lost at random. All
+  our GPU tests had used an older one.
+- **A renamed field** (Chapter 30): the work on Qwen3.5 broke the store for conversations in RAM for *every* model. The older tests found it the same day.
+- **A planted fault nobody noticed** (Chapter 30): of two faults put into the saved states on purpose, one passed all tests. The test with an agent that waits was
+  written because of it.
 - **A planted wrong lane order** made the lean decode kernel's test fail (Chapter 14), and a **planted wrong nibble**
   made the x8 kernel's test fail (Chapter 15). Both confirm the tests cover what they claim to.
 
-## B.20 This book's own site
+## B.21 This book's own site
 
 The site you're reading has a test too, `scripts/test-access.mjs`, run before every deploy. It checks that nobody
 without an allowed GitHub account can read anything:
