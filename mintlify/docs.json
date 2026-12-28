@@ -3,7 +3,7 @@
   "theme": "almond",
   "version": 2,
   "name": "Ember",
-  "description": "The local engine for agents: open models for coding agents on your own NVIDIA GPU.",
+  "description": "Run open models on your own NVIDIA GPU: for coding agents, your own apps, or a chat.",
   "colors": {
     "primary": "#D8420C",
     "light": "#FF7434",
@@ -30,27 +30,28 @@
   "navigation": {
     "groups": [
       {
-        "group": "Start",
+        "group": "Get started",
         "pages": [
           "index",
           "quickstart",
-          "agents",
           "models"
         ]
       },
       {
-        "group": "Run it",
+        "group": "Use it",
         "pages": [
-          "configuration",
-          "api",
+          "agents",
+          "apps",
           "docker"
         ]
       },
       {
-        "group": "Understand it",
+        "group": "Look it up",
         "pages": [
-          "how-it-works",
-          "troubleshooting"
+          "configuration",
+          "api",
+          "troubleshooting",
+          "how-it-works"
         ]
       }
     ]
@@ -67,7 +68,7 @@
       },
       {
         "label": "Book",
-        "href": "https://ember.theskilledguru.com/#book"
+        "href": "https://ember.theskilledguru.com/read"
       }
     ],
     "primary": {

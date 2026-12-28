@@ -1,35 +1,48 @@
 ---
 title: "Ember"
 sidebarTitle: "Welcome"
-description: "The local engine for agents: open models for coding agents on your own NVIDIA GPU."
+description: "Run open models on your own NVIDIA GPU: for coding agents, your own apps, or a chat."
 icon: "flame"
 ---
 
-An agent sends its whole conversation again at every step. Ember keeps what it has read and works out only the new part. When something is slow or goes wrong, it tells you why.
-
-```bash
+```bash Terminal
 pip install "ember-llm[gpu]"
 ember serve openai/gpt-oss-20b
 ```
 
-This opens a chat page and an OpenAI-compatible API at `http://localhost:8000`. gpt-oss-20b needs a card with 24 GB; the [quickstart](/quickstart) has smaller models, and a CPU.
+This downloads the model, opens a chat page at `http://localhost:8000`, and gives your programs an OpenAI-compatible API at `http://localhost:8000/v1`.
+
+gpt-oss-20b needs a card with 24 GB. The [quickstart](/quickstart) has smaller models, and one for a computer without a GPU.
+
+## What do you want to do?
+
+<Columns cols={2}>
+  <Card title="Use a coding agent" icon="bot" href="/agents">
+    Give OpenCode or another agent a model of your own.
+  </Card>
+  <Card title="Chat, or build an app" icon="message-circle" href="/apps">
+    In the browser, the terminal, or from your own program.
+  </Card>
+</Columns>
+
+## New to Ember?
 
 <Columns cols={2}>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Install Ember and chat with a model.
-  </Card>
-  <Card title="Coding agents" icon="bot" href="/agents">
-    Give OpenCode a model of your own.
-  </Card>
-  <Card title="Why was this slow?" icon="timer" href="/api#why-was-this-slow">
-    The report that comes with every reply.
+    Install it and say hello to a model.
   </Card>
   <Card title="Models" icon="boxes" href="/models">
     What runs, and how it was checked.
   </Card>
 </Columns>
 
-## Good to know
+## What makes it different
+
+**It reads everything once.** An agent sends its whole conversation again at every step. Ember keeps what it has read and works out only the new part.
+
+**It tells you why.** When a reply was slow, [the report](/api#why-was-this-slow) that comes with it says where the time went.
+
+## Before you start
 
 - **Ember needs Linux** and Python 3.10 or newer. For a GPU: NVIDIA, 2020 or later.
 - **Tool calls** work with Qwen2.5, Qwen3 and gpt-oss.

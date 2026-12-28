@@ -16,7 +16,7 @@ A setting can come from five places. The strongest first:
 
 The names are the same everywhere (`kv-cache-mb`, `--kv-cache-mb`, `EMBER_KV_CACHE_MB`). `ember serve --help` lists them all.
 
-```bash
+```bash Terminal
 ember config > ember.yaml          # a file with every setting, each switched off with a #
 ember config ember.yaml            # checks a file and shows what it changes
 ember serve --config ember.yaml
@@ -26,7 +26,7 @@ A mistake is found before anything is loaded: `ember.yaml, line 3: there is no s
 
 ## Several models
 
-```yaml
+```yaml ember.yaml
 models:
   - model: Qwen/Qwen2.5-7B-Instruct
     name: big                 # what requests call it
@@ -50,7 +50,7 @@ When it is full, new requests wait.
 
 What `ember config` prints. `[per model]` can also stand in a model's entry.
 
-```yaml
+```yaml ember.yaml
 # Ember's settings. Start with: ember serve --config ember.yaml
 # Every setting is here with its default; take away the # in front of one to change it. An empty value: Ember decides.
 # A flag (--port 9000) wins over this file, this file over an environment variable (EMBER_PORT).
@@ -177,7 +177,7 @@ models:
 
 ## Environment variables without a setting
 
-| | |
+| Variable | What it sets |
 |---|---|
 | `EMBER_API_KEY` | the API key, or several with commas ([keys](/api#keys)) |
 | `EMBER_CONFIG` | the file, as `--config` |

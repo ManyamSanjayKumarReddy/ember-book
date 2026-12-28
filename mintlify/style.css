@@ -1,0 +1,86 @@
+/* The site's own look on Mintlify's theme: larger text, more air, one thin border around code and tables.
+   Mintlify loads this file by itself; `article.folium` is its theme's page body. */
+article.folium {
+  --read: #2b2723;
+  --edge: #e2dcd2;
+  --bar: #f4f1ec;
+  --fill: #fdfcfa;
+}
+.dark article.folium {
+  --read: #ddd7ce;
+  --edge: #37322d;
+  --bar: #24201d;
+  --fill: #141210;
+}
+article.folium > p,
+article.folium > :is(ul, ol) li,
+article.folium :is(td, th) {
+  font-size: 1.0625rem !important;
+  line-height: 1.75 !important;
+  color: var(--read) !important;
+}
+article.folium > :is(ul, ol) li {
+  margin-block: 0.6rem;
+}
+article.folium > h2 {
+  margin-top: 3.5rem !important;
+  font-size: 1.8rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.03em;
+}
+article.folium > h3 {
+  margin-top: 2.5rem !important;
+  font-size: 1.35rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.02em;
+}
+
+/* Code: one frame with a bar on top, not a box in a box. */
+article.folium div:has(> .group\/code) {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bar);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+article.folium .group\/code > div:has(pre) {
+  background: var(--fill);
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  box-shadow: none;
+}
+article.folium pre,
+article.folium pre code {
+  font-size: 0.94rem !important;
+  line-height: 1.75 !important;
+}
+article.folium pre {
+  padding-block: 0.75rem !important;
+}
+
+/* Tables: framed, with a head. */
+article.folium div:has(> table) {
+  margin-inline: 0 !important;
+  border: 1px solid var(--edge) !important;
+  border-radius: 14px !important;
+}
+article.folium table {
+  width: 100% !important;
+  margin: 0 !important;
+}
+article.folium :is(td, th) {
+  padding: 0.8rem 1.15rem !important;
+  border: 0 !important;
+}
+article.folium th {
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  text-align: left;
+  background: var(--bar);
+}
+article.folium td {
+  border-top: 1px solid var(--edge) !important;
+}
