@@ -1,0 +1,81 @@
+---
+title: "Coding agents"
+description: "Give OpenCode a model of your own, and find out why a step was slow."
+icon: "bot"
+---
+
+{/* Written by scripts/sync-engine.mjs from the engine's docs/agents.md. Change it there. */}
+
+An agent sends its whole conversation again at every step: instructions, tools, files it has read, results. Ember keeps what it has read and works out only the new part. If a tool call cannot be read, or a known prompt
+has to be read again, it says why.
+
+## 1. Start a model that can call tools
+
+```bash
+ember serve openai/gpt-oss-20b --max-seq 65536 \
+  --kv-cache-mb 6000 --prefix-cache-mb 6000
+```
+
+- This is what we tested on an NVIDIA L4 with 24 GB. `--max-seq` is the longest conversation, in tokens: agents need a lot, because the first message alone was about 6,200 tokens.
+- When it starts, Ember prints how the memory is divided, how many full conversations fit, and what to change if they do not.
+- **Which model:** gpt-oss-20b did our test tasks. Qwen3-8B with `--quant q4` made proper calls too, but did not repair the bugs. Small models often answer in text where a call is expected. Tool calls work with Qwen2.5, Qwen3 and gpt-oss.
+
+## 2. OpenCode
+
+Tested with OpenCode 1.19.6. Put this into `opencode.json` in your project:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "enabled_providers": ["ember"],
+  "model": "ember/openai/gpt-oss-20b",
+  "small_model": "ember/openai/gpt-oss-20b",
+  "provider": {
+    "ember": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ember",
+      "options": {
+        "baseURL": "http://localhost:8000/v1",
+        "apiKey": "none"
+      },
+      "models": {
+        "openai/gpt-oss-20b": {
+          "name": "gpt-oss-20b",
+          "limit": {"context": 65536, "output": 8192}
+        }
+      }
+    }
+  }
+}
+```
+
+Then run `opencode` in that folder.
+
+- **Keep `enabled_providers`.** Without it OpenCode can use a cloud model of its own when it does not find your settings, and send it what it reads. That happened to us in a test.
+- `context` must not be larger than Ember's `--max-seq`.
+- Extra tool servers make every message longer. With two of them our first message had 35,848 tokens.
+
+## 3. Other agents
+
+Anything that speaks OpenAI's chat completions can use `http://localhost:8000/v1` with any key. We have tested only OpenCode so far. Agents that need structured output or `tool_choice: "required"` get a clear error: Ember does not
+have those yet.
+
+## 4. When it is slow
+
+Ask Ember where the time of the last requests went:
+
+```bash
+curl http://localhost:8000/v1/requests
+```
+
+- **`read` is large and `read_again` is there:** something near the start of the prompt changes from step to step, often a date or a time. The report shows the place. Move it to the end of the prompt.
+- **There was no room to keep the conversation:** give it more with `--prefix-cache-mb`.
+- **`waited` is large:** other requests were first.
+- **`woke` is large:** the model was asleep. `--sleep-after off` keeps it on the GPU.
+
+All fields: [why was this slow?](/api#why-was-this-slow)
+
+## 5. When a call goes wrong
+
+If the model writes a call that is not valid, the reply has exactly what it wrote in `content`, and `tool_call_error` says what is wrong with it. If the reply is empty, look at `finish_reason`: `length` means that the model was still thinking
+when it reached `max_tokens`. More in [tool calling](/api#tool-calling).

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "almond",
+  "version": 2,
+  "name": "Ember",
+  "description": "The local engine for agents: open models for coding agents on your own NVIDIA GPU.",
+  "colors": {
+    "primary": "#D8420C",
+    "light": "#FF7434",
+    "dark": "#D8420C"
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://ember.theskilledguru.com"
+  },
+  "favicon": "/logo/icon.svg",
+  "fonts": {
+    "family": "Geist"
+  },
+  "background": {
+    "color": {
+      "light": "#FBFAF8",
+      "dark": "#0F0E0D"
+    }
+  },
+  "icons": {
+    "library": "lucide"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Start",
+        "pages": [
+          "index",
+          "quickstart",
+          "agents",
+          "models"
+        ]
+      },
+      {
+        "group": "Run it",
+        "pages": [
+          "configuration",
+          "api",
+          "docker"
+        ]
+      },
+      {
+        "group": "Understand it",
+        "pages": [
+          "how-it-works",
+          "troubleshooting"
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Home",
+        "href": "https://ember.theskilledguru.com"
+      },
+      {
+        "label": "Benchmarks",
+        "href": "https://ember.theskilledguru.com/benchmarks"
+      },
+      {
+        "label": "Book",
+        "href": "https://ember.theskilledguru.com/#book"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "GitHub",
+      "href": "https://github.com/ManyamSanjayKumarReddy/ember"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/ManyamSanjayKumarReddy/ember"
+    }
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view"
+    ]
+  }
+}
