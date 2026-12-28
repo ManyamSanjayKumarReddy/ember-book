@@ -77,4 +77,11 @@ for (const f of files) {
   const out = await render(await fs.readFile(path.join(SRC, f), "utf8"));
   await fs.writeFile(path.join(OUT, f.replace(/\.md$/, ".json")), JSON.stringify(out));
 }
+// The engine's part of the site (content/engine, copied by scripts/sync-engine.mjs).
+const ENGINE = path.join(ROOT, "content", "engine");
+await fs.mkdir(path.join(OUT, "engine"), { recursive: true });
+await fs.writeFile(path.join(OUT, "engine", "benchmarks.json"), JSON.stringify(await render(await fs.readFile(path.join(ENGINE, "benchmarks.md"), "utf8"))));
+const code = JSON.parse(await fs.readFile(path.join(ENGINE, "code.json"), "utf8"));
+for (const c of Object.values(code)) c.html = (await render(`\`\`\`${c.lang}\n${c.code}\n\`\`\``)).html;
+await fs.writeFile(path.join(OUT, "engine", "code.json"), JSON.stringify(code));
 console.log(`rendered ${files.length} chapters to content/.rendered in ${Math.round(performance.now() - t0)} ms`);

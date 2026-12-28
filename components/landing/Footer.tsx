@@ -4,27 +4,32 @@ import { Art } from "@/components/Art";
 import { Mark } from "@/components/Mark";
 import { Reveal } from "@/components/landing/Reveal";
 import { SOCIALS, SocialIcon, type Social } from "@/components/landing/SocialIcons";
+import { Sponsor } from "@/components/site/Sponsor";
 import { ART } from "@/lib/art";
 import { ENGINE_URL } from "@/lib/github";
 
 const external = (href: string) => href.startsWith("http");
+/** The guides are Mintlify's pages behind a rewrite, not pages of this app. */
+const plain = (href: string) => href.startsWith("/docs");
 
 const COLUMNS: { title: string; links: [string, string, Social?][] }[] = [
   {
-    title: "Read",
+    title: "Use it",
     links: [
-      ["Start reading", "/read/preface"],
-      ["Contents", "/#contents"],
-      ["Glossary", "/read/glossary"],
-      ["How we benchmark", "/read/how-we-benchmark"],
+      ["Quickstart", "/docs/quickstart"],
+      ["Coding agents", "/docs/agents"],
+      ["Chat and apps", "/docs/apps"],
+      ["API", "/docs/api"],
+      ["Docker", "/docs/docker"],
+      ["Benchmarks", "/benchmarks"],
     ],
   },
   {
-    title: "Engine",
+    title: "Understand it",
     links: [
-      ["Source on GitHub", ENGINE_URL],
-      ["Build log", `${ENGINE_URL}/blob/main/docs/BUILD_LOG.md`],
-      ["Concepts", `${ENGINE_URL}/blob/main/docs/CONCEPTS.md`],
+      ["The book", "/read"],
+      ["Glossary", "/read/glossary"],
+      ["How we benchmark", "/read/how-we-benchmark"],
       ["Roadmap", "/read/vision-and-roadmap"],
     ],
   },
@@ -33,11 +38,11 @@ const COLUMNS: { title: string; links: [string, string, Social?][] }[] = [
     links: SOCIALS.map((x) => [x.label, x.href, x.name] as [string, string, Social]),
   },
   {
-    title: "About",
+    title: "Project",
     links: [
+      ["Source on GitHub", ENGINE_URL],
+      ["License", `${ENGINE_URL}/blob/main/LICENSE`],
       ["Privacy", "/privacy"],
-      ["Every test", "/read/every-test"],
-      ["Every experiment", "/read/every-experiment"],
     ],
   },
 ];
@@ -45,17 +50,17 @@ const COLUMNS: { title: string; links: [string, string, Social?][] }[] = [
 export function Footer() {
   return (
     <footer className="on-dark relative isolate overflow-hidden px-6 pt-20 sm:px-12">
-      <Art src={ART.night} className="-z-10 object-bottom" />
+      <Art src={ART.silkLow} className="-z-10 object-bottom" />
       <div className="footer-shade absolute inset-0 -z-10" aria-hidden />
       <div className="relative z-10 mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.85fr] lg:gap-14">
         <Reveal className="flex flex-col justify-between text-center lg:text-left">
           <p className="display text-4xl leading-[1.05] sm:text-5xl">
-            Read it slowly.
+            The local engine
             <br />
-            Build it yourself<span className="text-accent">.</span>
+            for agents
           </p>
           <div className="mt-6 text-xs leading-relaxed text-muted">
-            <p>© {2026} Ember. Free to read with a GitHub account.</p>
+            <p>© {2026} Ember. The engine is Apache 2.0, the book is free to read.</p>
             <p className="mt-0.5">
               Written and built by{" "}
               <a href="https://github.com/ManyamSanjayKumarReddy" target="_blank" rel="noreferrer" className="font-semibold hover:text-ink">
@@ -63,6 +68,9 @@ export function Footer() {
               </a>
               , with Claude as pair programmer.
             </p>
+            <div className="mt-5">
+              <Sponsor small />
+            </div>
             <div className="mt-5 flex justify-center gap-2 lg:justify-start">
               {SOCIALS.map((x) => (
                 <a
@@ -98,6 +106,11 @@ export function Footer() {
                       {external(href) ? (
                         <a href={href} target="_blank" rel="noreferrer" className={`${cls} gap-2`}>
                           {icon && <SocialIcon name={icon} className="h-3.5 w-3.5 opacity-70 transition-opacity group-hover:opacity-100" />}
+                          {label}
+                          {dot}
+                        </a>
+                      ) : plain(href) ? (
+                        <a href={href} className={cls}>
                           {label}
                           {dot}
                         </a>

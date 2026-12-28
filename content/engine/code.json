@@ -1,0 +1,32 @@
+{
+  "start": {
+    "file": "Terminal",
+    "lang": "bash",
+    "code": "ember serve openai/gpt-oss-20b --max-seq 65536 \\\n  --kv-cache-mb 6000 --prefix-cache-mb 6000"
+  },
+  "connect": {
+    "file": "Terminal",
+    "lang": "bash",
+    "code": "ember connect opencode"
+  },
+  "python": {
+    "file": "Python",
+    "lang": "python",
+    "code": "from openai import OpenAI\n\nclient = OpenAI(base_url=\"http://localhost:8000/v1\", api_key=\"none\")\nreply = client.chat.completions.create(\n    model=\"Qwen/Qwen2.5-1.5B-Instruct\",\n    messages=[{\"role\": \"user\", \"content\": \"Why is the sky blue?\"}],\n)\nprint(reply.choices[0].message.content)"
+  },
+  "sampler": {
+    "file": "ember/engine/sampler.py",
+    "lang": "python",
+    "code": "if p.top_p < 1.0:\n    sorted_probs, order = torch.sort(probs, descending=True)\n    cumulative = torch.cumsum(sorted_probs, dim=-1)\n    # Remove a token if the tokens *before* it already reach top_p.\n    remove = (cumulative - sorted_probs) > p.top_p\n    sorted_probs[remove] = 0.0\n    probs = torch.zeros_like(probs).scatter_(0, order, sorted_probs)"
+  },
+  "prefix": {
+    "file": "ember/kv/prefix_cache.py",
+    "lang": "python",
+    "code": "blocks, n, digests = self.pool.match(prompt)\n# Sampling needs logits for the last prompt token, and logits aren't cached, so that\n# token is always recomputed (into a copy of its block, if that block is cached).\nreuse = min(n, len(prompt) - 1)\nif reuse == 0:\n    return cache, 0\nself.hits += 1\ncache.blocks = [self.pool.share(b) for b in blocks[:-(-reuse // BLOCK_SIZE)]]\ncache.length = reuse"
+  },
+  "accept": {
+    "file": "ember/speculative/accept.py",
+    "lang": "python",
+    "code": "n = 0\nwhile n < len(drafts) and sampled[n] == drafts[n]:\n    n += 1\nreturn sampled[:n + 1], n"
+  }
+}

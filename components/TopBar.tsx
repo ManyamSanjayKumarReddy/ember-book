@@ -13,6 +13,9 @@ export function TopBar({ children, account }: { children?: React.ReactNode; acco
           <Mark className="h-7 transition-transform duration-300 group-hover:-rotate-6" />
           Ember
         </Link>
+        <Link href="/read" className="rounded-full px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-panel hover:text-ink">
+          Book
+        </Link>
         <div className="ml-auto flex items-center gap-2">
           <Search />
           <ThemeToggle />

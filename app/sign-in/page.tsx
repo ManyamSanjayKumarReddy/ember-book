@@ -14,7 +14,7 @@ export default function SignIn(props: PageProps<"/sign-in">) {
   return (
     <main className="grid min-h-svh grid-rows-[auto_1fr] lg:grid-cols-[1.15fr_1fr] lg:grid-rows-1">
       <section className="on-dark relative isolate flex min-h-[34svh] flex-col justify-between overflow-hidden p-6 sm:p-10 lg:p-14">
-        <Art src={ART.hills} eager className="hero-drift -z-10" />
+        <Art src={ART.silkHero} eager className="hero-drift -z-10" />
         <div className="signin-shade absolute inset-0 -z-10" aria-hidden />
         <Sparks />
         <Link href="/" className="relative flex items-center gap-2.5 self-start text-2xl font-semibold tracking-[-0.045em]">
@@ -26,7 +26,7 @@ export default function SignIn(props: PageProps<"/sign-in">) {
       </section>
       <section className="flex items-center px-6 py-12 sm:px-10 lg:px-16">
         <div className="w-full max-w-md">
-          <Suspense fallback={<Panel title="Sign in to read" text={WHY} next="/" />}>
+          <Suspense fallback={<Panel title="Sign in to read" text={WHY} next="/read" />}>
             <Form searchParams={props.searchParams} />
           </Suspense>
         </div>
@@ -60,11 +60,11 @@ function Panel({ title, text, next, button, error }: { title: string; text: stri
 async function Form({ searchParams }: { searchParams: PageProps<"/sign-in">["searchParams"] }) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const raw = one(sp.next) ?? "/";
-  const next = raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/";
+  const raw = one(sp.next) ?? "/read";
+  const next = raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/read";
   const error = !!one(sp.error);
   if (one(sp.out) && !error)
-    return <Panel title="You are signed out" text="Your place and the chapters you have read are saved for when you come back." next="/" button="Sign in again" />;
+    return <Panel title="You are signed out" text="Your place and the chapters you have read are saved for when you come back." next="/read" button="Sign in again" />;
   const chapter = (await getToc()).find((c) => c.written && next === `/read/${c.slug}`);
   return (
     <Panel

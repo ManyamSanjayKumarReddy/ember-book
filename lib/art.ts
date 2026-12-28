@@ -10,11 +10,14 @@ import fire from "@/assets/art/fire.webp";
 import hills from "@/assets/art/hills.webp";
 import lines from "@/assets/art/lines.webp";
 import night from "@/assets/art/night.webp";
+import silkHero from "@/assets/art/silk-hero.webp";
+import silkLow from "@/assets/art/silk-low.webp";
+import silkSide from "@/assets/art/silk-side.webp";
 import smoke from "@/assets/art/smoke.webp";
 import stream from "@/assets/art/stream.webp";
 
-/** The video's scenes (docs/LOG.md, 2026-12-22). */
-export const ART = { batch, cache, circuit, coals, contours, cores, fire, hills, lines, night, smoke, stream };
+/** The video's scenes (docs/LOG.md, 2026-12-22), and the site's own ember light (`silk`, 2026-12-28). */
+export const ART = { batch, cache, circuit, coals, contours, cores, fire, hills, lines, night, silkHero, silkLow, silkSide, smoke, stream };
 
 /** Each part has a scene that says what it is about; a chapter with a better one of its own uses that. */
 const PARTS: [string, StaticImageData][] = [

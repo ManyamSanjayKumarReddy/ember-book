@@ -1,250 +1,166 @@
 import Link from "next/link";
-import { Suspense } from "react";
 
-import { Art, Sparks } from "@/components/Art";
-import { Eyebrow } from "@/components/Mark";
-import { Arrow } from "@/components/landing/Arrow";
-import { BookContents } from "@/components/landing/BookContents";
-import { Film } from "@/components/landing/Film";
-import { GitHubStars } from "@/components/landing/GitHubStars";
-import { LivePanel } from "@/components/landing/LivePanel";
+import { Art } from "@/components/Art";
 import { Footer } from "@/components/landing/Footer";
-import { NextChapters } from "@/components/landing/NextChapters";
-import { Numbers } from "@/components/landing/Numbers";
-import { bigButton as big, Resume } from "@/components/landing/Resume";
 import { Reveal } from "@/components/landing/Reveal";
 import { SiteHeader } from "@/components/landing/SiteHeader";
-import { Stage } from "@/components/landing/Stage";
-import { Steps } from "@/components/landing/Steps";
-import { SignInButton } from "@/components/SignInButton";
-import { BOOK_SUBTITLE, BOOK_TITLE } from "@/content/outline";
-import { getReader } from "@/lib/access";
-import { ART, chapterArt } from "@/lib/art";
-import { getReadingMinutes, getToc, type TocEntry } from "@/lib/book";
-import { getAllProgress } from "@/lib/progress";
-import { resumeAt } from "@/lib/resume";
+import { Bars } from "@/components/site/Bars";
+import { BookSection } from "@/components/site/BookSection";
+import { Connect } from "@/components/site/Connect";
+import { Install } from "@/components/site/Install";
+import { Sponsor } from "@/components/site/Sponsor";
+import { ART } from "@/lib/art";
+import { getAgentRun, getCode } from "@/lib/engine";
 
-/**
- * The public front page. Everything here is static (prerendered, served from the CDN) except three small holes that
- * stream in: the header's sign-in / avatar, the buttons (signed in or not), and the ticks in the contents.
- */
+const wrap = "mx-auto w-full max-w-6xl";
+const link = "font-medium text-[#ff9a66] underline decoration-[#ff9a66]/40 underline-offset-[5px] transition-colors hover:decoration-[#ff9a66]";
+const pill = "inline-flex rounded-full px-7 py-[15px] text-[17px] font-medium transition duration-150";
+
+/** The front page: what Ember is, why it is different, how to use it, and the book. One dark look, whatever the reader's theme. */
 export default async function Home() {
-  const [toc, minutes] = await Promise.all([getToc(), getReadingMinutes()]);
-  const written = toc.filter((c) => c.written);
-  const first = written[0];
+  const [code, run] = await Promise.all([getCode(), getAgentRun()]);
+  const [, same, moved] = run.clock;
+  const sent = run.steps.reduce((a, s) => a + s.tokens, 0);
+  const read = run.steps.reduce((a, s) => a + s.read, 0);
 
   return (
-    <>
-      <SiteHeader hero />
-
+    <div className="on-dark home">
+      <SiteHeader dark />
       <main className="overflow-x-clip">
-        {/* Hero: type on the left over the scene, the way in below it */}
-        <section className="on-dark relative isolate overflow-hidden px-6 pb-44 pt-32 sm:pb-52 sm:pt-44">
-          <Art src={ART.hills} eager className="hero-drift -z-10" />
-          <div className="hero-shade absolute inset-0 -z-10" aria-hidden />
-          <Sparks />
-          <div className="relative mx-auto max-w-6xl">
-            <Reveal>
-              <h1 className="display max-w-5xl text-5xl leading-[0.98] sm:text-7xl lg:text-8xl">
-                Build an LLM inference engine <span className="ember-text">from scratch</span>
-              </h1>
-            </Reveal>
-            <Reveal delay={100}>
-              <p className="mt-7 max-w-xl text-lg leading-relaxed text-white/85 sm:text-xl">
-                {BOOK_SUBTITLE}. Every step written down before it was done, measured after, and checked against Hugging Face
-                and llama.cpp.
-              </p>
-            </Reveal>
-            <Reveal delay={200} className="mt-10">
-              <div className="flex flex-wrap items-center gap-3">
-                <Suspense fallback={<StartLink slug={first?.slug} />}>
-                  <PrimaryAction toc={toc} />
-                </Suspense>
-                <GitHubStars large />
-              </div>
-              <Suspense fallback={null}>
-                <FreeNote />
-              </Suspense>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* Numbers */}
-        <section className="relative z-10 -mt-24 px-4">
-          <Numbers />
-        </section>
-
-        {/* The film */}
-        <section id="film" className="mt-4 scroll-mt-20 px-4">
-          <Reveal className="mx-auto max-w-6xl">
-            <Film />
-          </Reveal>
-        </section>
-
-        {/* The engine */}
-        <section id="engine" className="mx-auto mt-28 max-w-6xl scroll-mt-20 px-4">
-          <div className="grid gap-6 px-2 md:grid-cols-2 md:items-end">
-            <Reveal>
-              <Eyebrow>The engine</Eyebrow>
-              <h2 className="display mt-4 text-5xl leading-[0.95] sm:text-7xl">Ember, written by hand</h2>
-            </Reveal>
-            <Reveal delay={100}>
-              <p className="text-lg leading-relaxed text-muted">
-                The transformer, KV cache, sampler, streaming detokenizer, scheduler and HTTP server are all written from
-                scratch. These are its six jobs, and the chapter that explains each one.
-              </p>
-            </Reveal>
-          </div>
-          <Reveal delay={120} className="mt-10">
-            <Stage />
-          </Reveal>
-        </section>
-
-        {/* What you build */}
-        <section id="build" className="mx-auto mt-28 max-w-6xl scroll-mt-20 px-6">
-          <Reveal className="max-w-2xl">
-            <Eyebrow>What you build</Eyebrow>
-            <h2 className="mt-4 display text-4xl leading-[1.05] sm:text-6xl">From one matrix multiply to many users on a GPU</h2>
-          </Reveal>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {BUILD.map((b, i) => (
-              <Reveal key={b.title} delay={(i % 3) * 90} className={i === BUILD.length - 1 && i % 3 === 1 ? "lg:col-span-2" : undefined}>
-                <Link href={`/read/${b.slug}`} className="lift group relative flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-paper p-6">
-                  <span className="relative -mx-6 -mt-6 mb-6 block h-36 overflow-hidden bg-[#0f0e0d]">
-                    <Art src={chapterArt(b.slug, `${b.part}:`)} className="transition-transform duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105" />
-                  </span>
-                  <span className="text-sm font-medium text-accent">{b.part}</span>
-                  <h3 className="mt-2 text-2xl font-semibold tracking-[-0.04em]">{b.title}</h3>
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{b.text}</p>
-                  <span className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-hover:bg-ember">
-                    <Arrow diagonal className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-px group-hover:translate-x-px" />
-                  </span>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        <Steps steps={BUILD_STEPS} />
-
-        {/* Contents */}
-        <section id="contents" className="mx-auto mt-28 max-w-6xl scroll-mt-20 px-6">
-          <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
-            <Reveal>
-              <Eyebrow>Contents</Eyebrow>
-              <h2 className="mt-4 max-w-2xl display text-4xl leading-[1.05] sm:text-6xl">{BOOK_TITLE}</h2>
-            </Reveal>
-            <Reveal delay={100}>
-              <p className="text-sm text-muted md:text-right">
-                {written.length} chapters and appendices ·{" "}
-                {Math.round(Object.values(minutes).reduce((a, b) => a + b, 0) / 60)} hours of reading
-                <Suspense fallback={null}>
-                  <TickedCount toc={toc} />
-                </Suspense>
-              </p>
-            </Reveal>
-          </div>
-          <Reveal delay={150} className="mt-10">
-            <Suspense fallback={<BookContents toc={toc} minutes={minutes} />}>
-              <ContentsWithTicks toc={toc} minutes={minutes} />
-            </Suspense>
-          </Reveal>
-        </section>
-
-        <LivePanel />
-
-        {/* Last call: the headline, and the next three chapters to open */}
-        <section className="px-4 pb-24 pt-28">
-          <Reveal className="on-dark relative isolate mx-auto grid max-w-6xl gap-12 overflow-hidden rounded-[40px] px-6 py-14 sm:px-12 sm:py-20 lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-16">
-            <Art src={ART.coals} className="-z-10" />
-            <div className="call-shade absolute inset-0 -z-10" aria-hidden />
-            <div>
-              <h2 className="display text-4xl leading-[1.02] sm:text-6xl">Start with a function that predicts the next word</h2>
-              <p className="mt-6 max-w-md text-lg leading-relaxed text-white/85">
-                Chapter 1 begins with &ldquo;a language model is a function&rdquo;. By Chapter 18 you are writing a GPU kernel
-                for many users at once.
-              </p>
-            </div>
-            <div>
-              <Suspense fallback={<NextChapters chapters={numbered(written).slice(0, 3)} minutes={minutes} />}>
-                <NextForReader written={written} minutes={minutes} />
-              </Suspense>
-              <a href="#contents" className="mt-6 inline-block text-sm font-medium underline-offset-4 hover:underline">
-                See all {written.length} chapters and appendices
+        <section className="relative isolate flex min-h-[min(100svh,1080px)] flex-col items-center overflow-hidden px-6 pb-32 pt-32 text-center sm:pt-[min(19svh,190px)]">
+          <Art src={ART.silkHero} eager className="hero-drift -z-10 object-bottom" />
+          <div className="absolute inset-x-0 bottom-0 -z-10 h-72 bg-[linear-gradient(to_bottom,transparent,rgb(12_10_9/0.12)_25%,rgb(12_10_9/0.45)_55%,rgb(12_10_9/0.85)_82%,#0c0a09)]" aria-hidden />
+          <Reveal className="flex w-full flex-col items-center">
+            <h1 className="max-w-[13ch] text-[clamp(46px,7.4vw,108px)] font-medium leading-[0.98] tracking-[-0.055em] text-balance">The local engine for agents</h1>
+            <p className="mt-7 max-w-[50ch] text-[clamp(18px,1.5vw,21px)] leading-[1.55] text-[#d9d2c8] text-pretty">
+              Run open models on your own NVIDIA GPU, for coding agents, your own apps, or a chat. Ember reads only what is new, and tells you why when something is slow.
+            </p>
+            <div className="mt-9 flex flex-wrap justify-center gap-3">
+              <a href="/docs/quickstart" className={`${pill} bg-white text-[#1b1917] hover:bg-[#ffe9dd]`}>
+                Get started
+              </a>
+              <a href="#connect" className={`${pill} border border-white/20 bg-black/30 text-white hover:border-white/45`}>
+                Connect your agent
               </a>
             </div>
+            <div className="mt-12 flex w-full justify-center">
+              <Install />
+            </div>
           </Reveal>
         </section>
+
+        <div className="flex justify-center px-6 pb-8 pt-10">
+          <Sponsor />
+        </div>
+
+        <section className="px-4 py-24 sm:px-6 sm:py-32">
+          <div className={wrap}>
+            <Head title="Built for long conversations">An agent sends everything again at every step: the instructions, the files, all it has done so far. That is where the waiting comes from.</Head>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Card title="It reads only what is new" text="Ember remembers what it has read, so a long session stays quick.">
+                <p className="mb-10">
+                  <span className="block text-[clamp(44px,5vw,64px)] font-medium leading-none tracking-[-0.055em] tabular-nums text-[#ff8a4d]">{Math.round((100 * read) / sent)}%</span>
+                  <span className="mt-2 block text-[17px] text-muted">of what the agent sent had to be read</span>
+                </p>
+                <Bars
+                  rows={[
+                    { label: "Tokens the agent sent", value: sent, of: sent, hot: false },
+                    { label: "Tokens Ember had to read", value: read, of: sent, hot: true },
+                  ]}
+                />
+                <p className="mt-8 text-[15px] leading-relaxed text-muted">
+                  One coding task in {run.steps.length} steps, with OpenCode and gpt-oss-20b on an NVIDIA L4.{" "}
+                  <Link href="/benchmarks#a-coding-agent" className={link}>
+                    The whole test
+                  </Link>
+                </p>
+              </Card>
+              <Card title="It tells you why it was slow" text="Here a clock at the top of the prompt had moved on by a minute. Ember names the place.">
+                <dl className="grid grid-cols-2 gap-4">
+                  {[
+                    { label: "The same prompt", s: same.read_seconds, tone: "text-white" },
+                    { label: "The clock had moved", s: moved.read_seconds, tone: "text-[#ff8a4d]" },
+                  ].map((x) => (
+                    <div key={x.label} className="flex flex-col-reverse justify-end">
+                      <dt className="mt-2 text-[17px] text-muted">{x.label}</dt>
+                      <dd className={`text-[clamp(44px,5vw,64px)] font-medium leading-none tracking-[-0.055em] tabular-nums ${x.tone}`}>{x.s.toFixed(1)} s</dd>
+                    </div>
+                  ))}
+                </dl>
+                <blockquote className="mt-7 rounded-[14px] border border-white/10 bg-black/40 px-5 py-4 font-mono text-sm leading-[1.75] text-[#d9d2c8] [overflow-wrap:anywhere]">{moved.read_again}</blockquote>
+                <p className="mt-5 text-[15px] leading-relaxed text-muted">
+                  Ember’s own words, and the time to read the prompt. A small model on a laptop’s CPU, one run.{" "}
+                  <a href="/docs/api#why-was-this-slow" className={link}>
+                    The report
+                  </a>
+                </p>
+              </Card>
+              <Card wide title="Side by side with vLLM" text="Tokens per second with 32 users, on the same NVIDIA L4. With the 7B, vLLM is ahead. For a large service on many GPUs, use vLLM.">
+                <div className="grid gap-x-12 gap-y-10 md:grid-cols-3">
+                  {SPEED.map(([model, ember, vllm]) => (
+                    <div key={model}>
+                      <h4 className="mb-5 text-lg font-medium">{model}</h4>
+                      <Bars
+                        rows={[
+                          { label: "Ember", value: ember, of: Math.max(ember, vllm), hot: true },
+                          { label: "vLLM 0.35", value: vllm, of: Math.max(ember, vllm), hot: false },
+                        ]}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-9 text-[17px]">
+                  <Link href="/benchmarks" className={link}>
+                    All results, and how to repeat them
+                  </Link>
+                </p>
+              </Card>
+            </div>
+          </div>
+        </section>
+
+        <section id="connect" className="scroll-mt-0 px-4 py-24 sm:px-6 sm:py-32">
+          <Reveal className={wrap}>
+            <Head title="Connect what you use">Start Ember, point your program at it, and work as usual.</Head>
+            <Connect code={code} />
+            <p className="mx-auto mt-10 max-w-[70ch] text-center text-[17px] leading-relaxed text-muted">
+              Runs gpt-oss-20b, Qwen2.5, Qwen3, Llama 2 and 3, Mistral 7B, SmolLM2 and Granite-MoE.{" "}
+              <a href="/docs/models" className={link}>
+                How each was checked
+              </a>
+            </p>
+          </Reveal>
+        </section>
+
+        <BookSection />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }
 
-/** Steps in the engine's build log (docs/BUILD_LOG.md) so far. */
-const BUILD_STEPS = 106;
+function Head({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Reveal className="mx-auto mb-14 flex max-w-3xl flex-col items-center gap-5 text-center sm:mb-16">
+      <h2 className="title">{title}</h2>
+      <p className="max-w-[54ch] text-[clamp(18px,1.5vw,20px)] leading-relaxed text-muted text-pretty">{children}</p>
+    </Reveal>
+  );
+}
 
-const BUILD = [
-  { part: "Part I", slug: "the-transformer-from-scratch", title: "A transformer by hand", text: "Every layer written out and checked number by number against Hugging Face." },
-  { part: "Parts I and III", slug: "openai-compatible-server", title: "A real server", text: "OpenAI-compatible API with streaming, prefix caching, continuous batching and speculative decoding." },
-  { part: "Parts III and IV", slug: "four-bit-kernels", title: "Int8 and 4-bit models", text: "Quantized weights, read straight from llama.cpp's GGUF files, down to the bit." },
-  { part: "Part IV", slug: "beating-llama-cpp-prompts", title: "Rust and SIMD kernels", text: "AVX2 and AVX-VNNI, a spin-waiting thread pool and an interleaved layout that beat llama.cpp on prompts." },
-  { part: "Part V", slug: "many-users-paged-kv", title: "Many users at once", text: "One pass over the weights for everyone, a paged KV cache and a prefix cache of shared blocks." },
-  { part: "Part VI", slug: "onto-the-gpu", title: "Onto the GPU", text: "A rented L4 under a hard budget, Triton kernels debugged on a laptop, 4-bit weights, our own 4-bit CUDA kernel, and a scoreboard against vLLM and SGLang on the same GPU, synthetic and real code." },
-  { part: "Part VII", slug: "models-that-sleep", title: "Models that sleep", text: "An idle model gives its GPU memory away and wakes in a fraction of a second, conversations kept. Several models share one GPU." },
-  { part: "Part VIII", slug: "mixture-of-experts", title: "Mixture of experts", text: "OpenAI's gpt-oss-20b on one 24 GB GPU: 32 small networks per layer, four per token, chosen without leaving the GPU, and a kernel of our own that brings it level with vLLM." },
+function Card({ title, text, wide = false, children }: { title: string; text: string; wide?: boolean; children: React.ReactNode }) {
+  return (
+    <Reveal className={`panel flex flex-col p-7 sm:p-10 ${wide ? "lg:col-span-2" : ""}`}>
+      <h3 className="text-[clamp(24px,2.2vw,30px)] font-medium leading-tight tracking-[-0.035em]">{title}</h3>
+      <p className="mt-3 max-w-[62ch] text-lg leading-relaxed text-muted text-pretty">{text}</p>
+      <div className="mt-10 flex flex-1 flex-col justify-end">{children}</div>
+    </Reveal>
+  );
+}
+
+/** From the engine's benchmarks (content/engine/benchmarks.md has the full tables): model, Ember, vLLM. */
+const SPEED: [string, number, number][] = [
+  ["Qwen2.5-1.5B, 4 bit", 3621, 3408],
+  ["gpt-oss-20b", 680, 665],
+  ["Qwen2.5-7B, 4 bit", 1292, 1413],
 ];
-
-function StartLink({ slug, label = "Start reading" }: { slug?: string; label?: string }) {
-  return (
-    <Link href={slug ? `/read/${slug}` : "#contents"} className={`group inline-flex items-center font-medium transition-all duration-200 active:scale-[0.97] ${big}`}>
-      {label}
-      <Arrow className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-1" />
-    </Link>
-  );
-}
-
-/** Signed out: sign in with GitHub, then the first chapter. Signed in: back to where they were. */
-async function PrimaryAction({ toc }: { toc: TocEntry[] }) {
-  const written = toc.filter((c) => c.written);
-  const reader = await getReader();
-  if (!reader) return <SignInButton next={`/read/${written[0]?.slug ?? ""}`} label="Start reading, free" className={big} />;
-  const place = resumeAt(written, await getAllProgress(reader.userId));
-  return place ? <Resume {...place} /> : <StartLink slug={written[0]?.slug} label="Read the book" />;
-}
-
-/** The chapters with a number or letter: the closing list starts at Chapter 1, not the preface. */
-const numbered = (written: TocEntry[]) => written.filter((c) => c.label);
-
-/** From where this reader is, three chapters on (the last three when they are near the end). */
-async function NextForReader({ written, minutes }: { written: TocEntry[]; minutes: Record<string, number> }) {
-  const reader = await getReader();
-  const place = reader && resumeAt(written, await getAllProgress(reader.userId));
-  const list = place ? written : numbered(written);
-  const i = place ? Math.min(written.indexOf(place.chapter), Math.max(0, written.length - 3)) : 0;
-  return <NextChapters chapters={list.slice(i, i + 3)} minutes={minutes} />;
-}
-
-async function FreeNote() {
-  if (await getReader()) return null;
-  return <p className="mt-5 text-sm text-white/75">Free. Sign in with GitHub so the book remembers where you are.</p>;
-}
-
-async function TickedCount({ toc }: { toc: TocEntry[] }) {
-  const reader = await getReader();
-  if (!reader) return null;
-  const n = (await getAllProgress(reader.userId)).filter((p) => p.finished).length;
-  const total = toc.filter((c) => c.written).length;
-  return (
-    <span className="mt-1 block text-accent">
-      You have ticked {n} of {total}
-    </span>
-  );
-}
-
-async function ContentsWithTicks({ toc, minutes }: { toc: TocEntry[]; minutes: Record<string, number> }) {
-  const reader = await getReader();
-  if (!reader) return <BookContents toc={toc} minutes={minutes} />;
-  const progress = await getAllProgress(reader.userId);
-  return <BookContents toc={toc} minutes={minutes} finished={new Set(progress.filter((p) => p.finished).map((p) => p.slug))} />;
-}

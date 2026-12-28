@@ -3,22 +3,20 @@ import { Geist, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
-import { BOOK_TITLE } from "@/content/outline";
-
 // Serif for long reading, sans for the interface, mono for code.
 const serif = Source_Serif_4({ variable: "--font-source-serif", subsets: ["latin"] });
 const sans = Geist({ variable: "--font-geist", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 const DESCRIPTION =
-  "A free book: building an LLM inference engine from scratch, from a laptop CPU to beating llama.cpp on prompts and onto the GPU. Every step planned, measured and checked.";
+  "Ember runs open models for coding agents on your own NVIDIA GPU. It does not re-read what it already knows, and it tells you why when something goes wrong. Open source, with a free book that explains it.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? "https://ember.theskilledguru.com"),
-  title: { default: `Ember: ${BOOK_TITLE}`, template: `%s · Ember` },
+  title: { default: "Ember, the local engine for agents", template: `%s · Ember` },
   description: DESCRIPTION,
-  openGraph: { type: "book", siteName: "Ember", title: BOOK_TITLE, description: DESCRIPTION },
-  twitter: { card: "summary_large_image", title: BOOK_TITLE, description: DESCRIPTION },
+  openGraph: { type: "website", siteName: "Ember", title: "The local engine for agents", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "The local engine for agents", description: DESCRIPTION },
 };
 
 // Before the first paint: marks that scripts run (the landing page's scroll animations need it) and sets the colour

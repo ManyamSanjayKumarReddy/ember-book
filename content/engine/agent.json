@@ -1,0 +1,85 @@
+{
+  "steps": [
+    {
+      "tokens": 6168,
+      "read": 6109,
+      "seconds": 1.098
+    },
+    {
+      "tokens": 6254,
+      "read": 68,
+      "seconds": 0.06
+    },
+    {
+      "tokens": 6312,
+      "read": 42,
+      "seconds": 0.047
+    },
+    {
+      "tokens": 6578,
+      "read": 266,
+      "seconds": 0.109
+    },
+    {
+      "tokens": 6691,
+      "read": 43,
+      "seconds": 0.05
+    },
+    {
+      "tokens": 6891,
+      "read": 200,
+      "seconds": 0.073
+    },
+    {
+      "tokens": 7362,
+      "read": 400,
+      "seconds": 0.114
+    },
+    {
+      "tokens": 7740,
+      "read": 111,
+      "seconds": 0.06
+    },
+    {
+      "tokens": 7894,
+      "read": 144,
+      "seconds": 0.073
+    },
+    {
+      "tokens": 8018,
+      "read": 114,
+      "seconds": 0.059
+    },
+    {
+      "tokens": 8114,
+      "read": 85,
+      "seconds": 0.06
+    },
+    {
+      "tokens": 8186,
+      "read": 62,
+      "seconds": 0.053
+    }
+  ],
+  "clock": [
+    {
+      "time": "10:31",
+      "tokens": 1517,
+      "from_cache": 0,
+      "read_seconds": 8.958
+    },
+    {
+      "time": "10:31",
+      "tokens": 1517,
+      "from_cache": 1516,
+      "read_seconds": 0.143
+    },
+    {
+      "time": "10:32",
+      "tokens": 1517,
+      "from_cache": 16,
+      "read_seconds": 9.565,
+      "read_again": "about 1,488 tokens that were known had to be read again: the prompt changed at token 16 of 1,517, and what comes after a change counts as new. The place, in this prompt: \"…: 10:32. # API `ember serve` speaks…\""
+    }
+  ]
+}

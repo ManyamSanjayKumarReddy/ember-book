@@ -79,7 +79,7 @@ export function AccountMenu({ name, image, read, total, resume }: Props) {
                 <span className="block font-medium leading-snug">{resume.title}</span>
               </Link>
             )}
-            <Link href="/#contents" onClick={() => setOpen(false)} className="block rounded-2xl px-3 py-2.5 transition-colors hover:bg-panel">
+            <Link href="/read" onClick={() => setOpen(false)} className="block rounded-2xl px-3 py-2.5 transition-colors hover:bg-panel">
               All chapters
             </Link>
           </div>

@@ -6,7 +6,7 @@ import { partArt } from "@/lib/art";
 import type { TocEntry } from "@/lib/book";
 
 /**
- * The contents on the landing page: one card per part, flowing in two columns. Each chapter shows its number, title,
+ * The book's contents: one card per part, flowing in two columns. Each chapter shows its number, title,
  * minutes to read and, for a signed-in reader, the tick they gave it.
  */
 export function BookContents({

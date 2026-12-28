@@ -819,3 +819,69 @@ play, then with sound and the browser's controls; the poster returns at the end.
 - **Checks:** build and lint clean; `test:access` all passed on port 3100 (77 checks); new pages looked at on desktop, no sideways scroll on a phone;
   server stopped by pid.
 - **Committed, pushed and deployed** on the user's word. The laptop numbers (Chapter 17) are still owed.
+
+## 2026-12-24: The site becomes the engine's site, with the book inside (engine Step 118b)
+
+**Plan** (user: design H, "Workbench for launch", picked from eight on a canvas; instabox shown as compute sponsor):
+- **`/`** is the engine: big headline, install box (GPU or CPU), sponsor, four pieces of the engine's real code with a plain explanation, the
+  results table with its losses, tools and docs, the book.
+- **`/docs/<page>`** (public): the engine's six guides. **`/benchmarks`** (public): the results from the engine's README and how they were measured.
+- **`/book`** (public): the landing page there was until now, unchanged but for its links. `/read/…` keeps its addresses and its sign-in.
+  Old links like `/#contents` go on to `/book#contents`.
+- **One source of truth:** `scripts/sync-engine.mjs` copies the guides, the results and the four code pieces from the engine repo into `content/engine/`
+  (committed, so a deploy does not need the engine repo). It stops if a piece of code is not found any more.
+- **Checks:** lint, build, `test:access` on port 3100 with new checks (public pages open without a cookie, book text still not), phone and desktop, dark theme.
+- **Not live before the user's word.** `pip install ember-llm` and the public repo must exist first.
+
+**Built** on the branch `engine-site` (not committed, not deployed):
+- Pages as planned. Header: Docs, Benchmarks, Book on every page and on phones; GitHub on the engine's pages, sign-in on the book's.
+  Sponsor on the front page, the benchmarks page and in the engine pages' footer, with instabox's own link (`rel="sponsored"`).
+- Link previews: the engine's for the site, the book's own for `/book`. Sitemap and robots name the new pages.
+- **Checks:** lint and build clean; `test:access` all passed on port 3100, with 19 new checks; in Chrome: GPU/CPU, Copy, the four code pieces, an old
+  link to `/#contents`; no sideways scroll at seven widths from 320 to 1920; dark theme.
+- Known: the first request for a guide that does not exist answers 200 with "not found" and `noindex`, the next ones 404 (Next.js streams it).
+- **Before it goes live:** the package on PyPI and the public repo (GitHub links and `pip install` do not work yet), then the user's word.
+
+## 2026-12-28: The site is rebuilt around coding agents (engine vision, change 6)
+
+**Plan** (user: "the full website restructuring"; the design of 24 December, "Workbench", stays):
+- **Front page**, new order: the line "The local engine for agents" with the install box; a real agent run, step by step; "why was this slow?" with a real report; what two models did with the tasks, also what failed; how to connect OpenCode;
+  then the engine's code, speed against vLLM, models, the book.
+- **Docs:** a new guide, Coding agents; all guides copied again (tool calling, the report). **Benchmarks:** the agent first, then vLLM.
+- **Titles, link previews, footer:** the new line. **Book:** the vision chapter gets the new focus; `/book` stays.
+- **Numbers:** `scripts/sync-engine.mjs` takes the agent run from the engine's result files, so the picture cannot drift from the data. No claim against Ollama or llama.cpp before that benchmark exists.
+- **Checks:** lint, build, `test:access` on port 3100, phone and desktop, dark theme. **Not deployed:** goes live with 0.1.0, on the user's word.
+
+### Second round, the same day (user: richer backgrounds; the book not on a landing page of its own; docs with Mintlify)
+
+- **One front page.** The film and the way in of `/book` move into a book section on `/`; the list of chapters with the reader's ticks, and the live totals, are inside the book, at `/read` (user: not on the landing page); `/book` forwards to `/#book`. Dropped: its hero, numbers, six-jobs stage, part cards and build steps, which repeat the rest.
+- **Backgrounds:** the film's scenes carry the page: hills behind the headline, night and fire behind the two reading times, contours, smoke, coals. Quiet light sections between them for the tables.
+- **Docs:** `mintlify/` (`docs.json`, `index.mdx`, and the engine's guides written by `sync-engine.mjs`). Preview: `npm run docs`, port 3200. Live: Mintlify's free plan, shown under `/docs` by rewrites (`DOCS_ORIGIN`).
+  Needs the user: a Mintlify account with this repo connected. The site's own `/docs` pages go; a copy is in `~/Documents/ember-night-stage12/old-docs-pages/`.
+- **A comparison leaves the front page:** gpt-oss-20b editing a text, 166 against 93 tokens/s. vLLM's `suffix` method reached 162 there (engine log, Step 111b). The engine's README gets the same correction.
+- **Checks:** lint and build clean; `test:access` on a production build, 89 of 89 (its check for the chapter list now looks at `/read`, and that `/` does not have it); Mintlify's `validate` and `broken-links` clean; looked at in light, dark, 1280 and 390 wide. **Not committed, not deployed.**
+
+### Third round, the same day (user: nine fixes, then the hero again)
+
+- **Hero:** two dark pictures were refused (the film's hills; a field of tokens replaying the agent run). Now the design chosen on 24 December (H): paper, very large type, install box; new is the warm dawn at the lower edge.
+- **What the front page needs:** hero, Read once, Slow, Connect, speed, book. Gone from it: the tool-call table (it is on `/benchmarks`), the film (`Film.tsx` stays, unused), the list of models (one line now), the code (moved to `/read`).
+- **Connect:** four ways (OpenCode, another agent, your own code, just chat), each in numbered steps with one thing to copy. The commands are copied from the guides by `sync-engine.mjs`. Tried: the settings with OpenCode 2.6.7 (one simple question), the Python and curl examples.
+- **The book is `/read` again a page of its own:** the cover from design H (it opens under the pointer), the way in, the chapters, three pieces of code beside plain words. `/book` forwards there. The sign-in button and the account show only there and in chapters.
+- **"The book does not open":** sign-in on this machine works only on port **3000** (`BETTER_AUTH_URL`, and the GitHub app's callback). The site ran on 3100, so GitHub sign-in answered 403. Run it on 3000.
+- **Docs:** Inter instead of Geist, larger type and more air (`mintlify/style.css`), a new guide for chat and apps, fields and requirements as tables. Mintlify's site: `ember-a5b4d63b.mintlify.site`, from `main`. It needs the address `ember.theskilledguru.com/docs` set in Mintlify before `/docs` works there.
+- **Pushed to `main`** on the user's word: `mintlify/` only. A push to `main` also deploys the site on Vercel.
+
+### Fourth round, the same day (user: a premium background, better text structure, a better Connect, docs with proper font and borders)
+
+- **The user's browser is in dark mode.** The third round was judged mostly in light. From now on every design is looked at in dark, 1920 wide, first.
+- **Front page, one dark look in both themes:** a silk of ember light (made by a shader, `assets/art/silk-*.webp`), centred headline, install window. Then three bordered cards (reads only what is new, tells you why it was slow, side by side with vLLM), Connect, the book's cover. `/read`, `/benchmarks` and sign-in use the same pictures.
+- **Connect:** one window with four choices. OpenCode now needs one command, `ember connect opencode` (new in the engine, Step 120g).
+- **Docs:** Geist again, as on the site; text 17 px; one thin frame around code instead of a box in a box; framed tables with a head (`mintlify/style.css`).
+- **Checks:** lint, types and build clean; `test:access` all passed on a production build; no sideways scroll from 320 to 1920; `/docs` through the rewrite answers; the sign-in button reaches GitHub's login (a whole login not tried); Mintlify's `validate` and `broken-links` clean. **Not committed, not deployed; Mintlify still shows the first version.**
+- **Before it goes live:** a published Ember that has `ember connect` (rc3 does not).
+
+### Live, 28 December (user: design liked, "make the full ember.theskilledguru.com live")
+
+- rc4 is on PyPI with `ember connect`, and the engine's repo is public, so the commands and links on the site work.
+- `sync-engine.mjs` reads the engine's new folders; the full results now come from `benchmarks/README.md` alone.
+- `DOCS_ORIGIN` is set on Vercel; `/docs` is Mintlify behind our own address. The `ember` CNAME stays with Vercel.

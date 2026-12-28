@@ -20,10 +20,10 @@ export async function LivePanel() {
   const stats = await getSiteStats();
   if (!stats) return null;
   return (
-    <section id="live" className="mt-28 scroll-mt-20 px-4">
+    <section id="live" className="scroll-mt-20 px-4 pb-24">
       <div className="on-dark relative isolate mx-auto max-w-6xl overflow-hidden rounded-[40px] px-6 py-16 sm:px-14 sm:py-24">
-        <Art src={ART.smoke} className="-z-10" />
-        <span className="smoke-shade absolute inset-0 -z-10" aria-hidden />
+        <Art src={ART.coals} className="-z-10" />
+        <span className="call-shade absolute inset-0 -z-10" aria-hidden />
         <Sparks n={10} />
         <Reveal className="relative">
           <Eyebrow>Who is reading, in numbers</Eyebrow>

@@ -64,12 +64,27 @@ try {
   check("auth endpoint up", (await get("/api/auth/ok")).status === 200);
 
   // 1. Signed out: the landing page is public and has no chapter text; chapters, search and progress are not.
+  for (const [path, text] of [["/", "The local engine"], ["/benchmarks", "Results against vLLM"], ["/privacy", "Privacy"], ["/read", "Speculative decoding"]]) {
+    const res = await get(path);
+    const html = await res.text();
+    check(`no cookie: ${path} is public, without chapter text`, res.status === 200 && html.includes(text) && !html.includes(PROBE), String(res.status));
+    check(`no cookie: ${path} names the sponsor with its link`, html.includes("https://go.instabox.sh/manyam-sanjay-kumar-reddy"));
+  }
+  const docs = await get("/docs/quickstart");
+  check("no cookie: the guides do not ask for a sign-in", !docs.headers.get("location")?.includes("/sign-in"), String(docs.status));
+  const old = await get("/book");
+  check("no cookie: /book goes to the book's page", old.status === 307 && old.headers.get("location")?.endsWith("/read"), old.headers.get("location"));
   const landing = await get("/");
   const landingHtml = await landing.text();
-  check("no cookie: / is the landing page", landing.status === 200 && landingHtml.includes("Build an LLM inference engine"));
+  check("no cookie: the front page has the book", landing.status === 200 && landingHtml.includes("the book that explains it"));
   check("no cookie: landing has no chapter text", !landingHtml.includes(PROBE));
-  check("no cookie: landing offers GitHub sign-in", landingHtml.includes("Start reading, free"));
-  check("no cookie: landing lists the contents", landingHtml.includes('id="contents"') && landingHtml.includes("/read/onto-the-gpu"));
+  check("no cookie: the front page has no sign-in button", !/Start reading, free|Sign in</.test(landingHtml));
+  check("no cookie: the front page leads to /read", landingHtml.includes('href="/read"') && !landingHtml.includes("#book"));
+  check("no cookie: the chapter list is not on the front page", !landingHtml.includes("/read/onto-the-gpu"));
+  const contentsHtml = await (await get("/read")).text();
+  check("no cookie: /read offers GitHub sign-in", contentsHtml.includes("Start reading, free"));
+  check("no cookie: /read lists the chapters", contentsHtml.includes("/read/onto-the-gpu"));
+  check("no cookie: /read has no chapter text", !contentsHtml.includes(PROBE));
   const film = await fetch(BASE + "/film/ember-1080.mp4", { redirect: "manual", headers: { range: "bytes=0-99" } });
   check("no cookie: the film is public and can be seeked", film.status === 206 && film.headers.get("content-type") === "video/mp4", String(film.status));
   await film.arrayBuffer();
@@ -128,20 +143,20 @@ try {
   check("reader: progress saved", (await post("/api/progress", reader, { slug: CH, anchor, ratio: 0.4 })).status === 204);
   const row = (await db.query(`SELECT anchor, ratio FROM reading_progress WHERE user_id = 'test-reader'`)).rows[0];
   check("reader: progress row", row?.anchor === anchor && Math.abs(row.ratio - 0.4) < 1e-6, JSON.stringify(row));
-  const home = await (await get("/", reader)).text();
-  check("reader: home offers Continue reading at the chapter, no sign-in button", home.includes("Continue reading") && home.replaceAll("<!-- -->", "").includes("40% read") && home.includes(`href="/read/${CH}"`) && !home.includes("Start reading, free"));
+  const home = await (await get("/read", reader)).text();
+  check("reader: the book's page offers Continue reading at the chapter, no sign-in button", home.includes("Continue reading") && home.replaceAll("<!-- -->", "").includes("40% read") && home.includes(`href="/read/${CH}"`) && !home.includes("Start reading, free"));
   check("reader: chapter page has the Mark as read button", body.includes("Mark as read"));
   await post("/api/progress", reader, { slug: CH, anchor, ratio: 1 });
   const scrolled = (await db.query(`SELECT finished FROM reading_progress WHERE user_id = 'test-reader'`)).rows[0];
   check("reader: scrolling to the end does not tick", scrolled?.finished === false);
-  check("reader: no tick on home after scrolling to the end", !tickedHere(await (await get("/", reader)).text()));
+  check("reader: no tick on the book's page after scrolling to the end", !tickedHere(await (await get("/read", reader)).text()));
   check("reader: Mark as read", (await post("/api/progress/finished", reader, { slug: CH, finished: true })).status === 204);
-  check("reader: ticked chapter shows a tick on home", tickedHere(await (await get("/", reader)).text()));
+  check("reader: ticked chapter shows a tick on the book's page", tickedHere(await (await get("/read", reader)).text()));
   await post("/api/progress", reader, { slug: CH, anchor, ratio: 0.2 });
   const kept = (await db.query(`SELECT finished, ratio FROM reading_progress WHERE user_id = 'test-reader'`)).rows[0];
   check("reader: tick kept while reading on", kept?.finished === true && Math.abs(kept.ratio - 0.2) < 1e-6, JSON.stringify(kept));
   check("reader: untick", (await post("/api/progress/finished", reader, { slug: CH, finished: false })).status === 204);
-  check("reader: tick gone after untick", !tickedHere(await (await get("/", reader)).text()));
+  check("reader: tick gone after untick", !tickedHere(await (await get("/read", reader)).text()));
   const again = await (await get(`/read/${CH}`, reader)).text();
   check("reader: chapter page carries the saved anchor", again.includes(anchor));
   for (const [name, b, want] of [

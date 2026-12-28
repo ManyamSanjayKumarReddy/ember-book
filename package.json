@@ -9,6 +9,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "docs": "cd mintlify && npx --yes mint@4.3.206 dev --no-open --port 3200",
     "db:migrate": "npx auth@latest migrate --config lib/auth.ts --yes && node scripts/migrate.mjs",
     "test:access": "node scripts/test-access.mjs"
   },

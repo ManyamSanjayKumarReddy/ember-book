@@ -32,6 +32,21 @@ This chapter is different from the others. Chapters 1–27 report what was built
 the project's vision document (`docs/VISION.md`), locked on 2026-12-13, with a change list for anything that moves
 later. Nothing here is a result until a later chapter measures it.
 
+> **Changed on 28 December 2026: the focus is coding agents on one NVIDIA GPU.**
+>
+> *Ember is the local engine for agents. It never re-reads what it already knows, and it tells you why when something goes wrong.*
+>
+> **Why.** A look at the titles of 21,197 issues opened in 2026 for Ollama, llama.cpp, vLLM, LM Studio and oMLX, and at 1,628 comments on Hacker News, showed where developers
+> struggle: agents read the whole prompt again at every step, tool calls disappear without a message, and memory is guesswork. The counts are rough, and Reddit is missing. Being as fast as vLLM gives nobody
+> a reason to switch.
+>
+> **What comes first now:** tool calls that never vanish, a report for each request ("why was this slow?"), a memory plan at the start, a public agent benchmark, then the Qwen3.5 family and structured output.
+> **What is paused:** the last 1–2% against vLLM, and new speed work for CPUs. Ember still runs on them.
+>
+> **How we will know:** agents finish real tasks without a silent failure, the benchmark shows something Ember clearly does better, and ten people outside use it. If not, Ember stays a teaching project.
+>
+> The rest of this chapter is the plan as it was until then. Where the two disagree, this box counts.
+
 ## 28.1 Why build your own engine
 
 The project started as a way to learn how inference works (Chapter 1). By the end of Chapter 15 it had become
@@ -123,7 +138,7 @@ Chapter 25, on a machine with 36 GB of RAM. The S6 rows are from Chapter 26, whe
 | | Ember | vLLM | Ollama |
 |---|---|---|---|
 | S4, sleeping 1.5B / 7B, 4-bit | **0.15 / 0.54** (**won**) | 0.23 / 0.73 | 3.4 / 4.5 |
-| S5, next turn of an 8,000-token chat, 1.5B / 7B | **0.18 / 0.61** (**won**) | 0.86 / 3.27 | 4.1 / 7.1 |
+| S5, next turn of an 8,000-token chat, 1.5B / 7B | 0.18 / 0.61 (open) | 0.86 / 3.27, without its setting that keeps conversations (`reset_connector=False`); to be measured again | 4.1 / 7.1 |
 | S6, three models that fit on the GPU together, busy, p95 | 0.44 | **0.28** | 1.40 |
 | S6, three models larger than the GPU, busy, p95 (72 GB of RAM) | **3.2** (**won**) | 16.9 | 102.8 |
 | S7, RAM held by three sleeping models | **12.7 GB** | 17.6 GB | none kept |
@@ -304,8 +319,8 @@ layout is unusual, and it exists here only because Part IV built the CPU side to
 **Serving:**
 
 - Prometheus `/metrics` (tok/s, TTFT, queue length, memory, wake times): done (Chapter 25);
-- structured output (JSON schema) and tool calling;
-- API keys and request limits for a shared server.
+- tool calling: built and tested with a coding agent, comes with version 0.1; structured output (JSON schema) after it;
+- API keys and request limits for a shared server: done.
 
 **Packaging, like vLLM:**
 
@@ -332,8 +347,10 @@ generation, and supporting hundreds of architectures.
 | 8 ✅ | none | 7B with split GGUF, CPU Docker image (Chapters 12–16) |
 | 9 ✅ (GPU) | **GPU foundations:** a PyTorch-on-CUDA reference path ✅ → own 4-bit matmul ✅ (Chapter 20) and decode-attention kernels ✅ (Chapters 18, 21) → paged KV cache ✅ (the CPU pool, on the GPU) → CUDA graphs ✅ and fused decode ops ✅ (Chapter 19) → faster prompts ✅ → CUDA Docker image ✅. First scoreboard against vLLM (S1–S3) ✅ (Chapter 21); async scheduling, a real-code test and SGLang ✅ (Chapter 22); our own CUDA 4-bit kernel and long-context decode ✅ (Chapter 23); level with vLLM ✅ (Chapter 24) | close the prompt gap ✅ (Chapter 15), batched 4-bit decode for many users ✅ built, paged KV on CPU ✅ built, block prefix cache ✅ built (Chapter 17; speed to be measured); scoreboard S1–S3 against llama.cpp and vLLM-CPU |
 | 10 ✅ | **Sleep/wake and model pool, on by default** (switchable off): KV kept in CPU RAM while asleep and copied back per conversation, shared memory pool, management API, metrics. Scoreboard S4–S7 (Chapter 25), and its losses repaired (Chapter 26) | the same model pool and sleep on CPU ✅ (Chapter 25) |
-| 11 (now) | **Mixture-of-experts and gpt-oss-20b** ✅ (Chapter 27); stronger speculative decoding is next | gpt-oss-20b on CPU (≥ 24 GB RAM); AVX-512 / AMX kernels for server CPUs |
-| 12 | **Release v0.1:** rename the Python package `engine` → `ember`, the `ember` command, pip wheels, compose example, API keys, docs | NUMA-aware threads for multi-socket servers |
+| 11 ✅ (GPU) | **Mixture-of-experts and gpt-oss-20b** ✅ (Chapter 27); stronger speculative decoding ✅ | *paused:* gpt-oss-20b on CPU (≥ 24 GB RAM); AVX-512 / AMX kernels for server CPUs |
+| 12 (now) | **Release v0.1:** rename the Python package `engine` → `ember`, the `ember` command, pip wheels, compose example, API keys, docs; for agents: tool calling, the report for each request, the memory plan, a small benchmark | *later:* NUMA-aware threads for multi-socket servers |
+| 13 | **Listen:** the first ten users and their agents; every failure becomes a test and a fix | none |
+| 14 | **Grow:** a Qwen3.5-family model, structured output, the full agent benchmark | none |
 
 Two ordering decisions:
 
@@ -377,8 +394,9 @@ The next chapters of this book will be written the same way, as the stages happe
   and at 98% of vLLM at 128. Still behind: the first token on real code, and 4-bit on short prompts.
 - Sleep and wake are built (Chapter 25): S4 and S5 are won against vLLM and Ollama. S6 is lost to vLLM when all models fit
   on the GPU, and won when they don't (Chapter 26).
-- Mixture-of-experts runs (Chapter 27): gpt-oss-20b is ahead of vLLM for one user and level with many. Next: stronger speculative
-  decoding.
-- A stage plan through Release v0.1, with a locked vision and a dated change list.
+- Mixture-of-experts runs (Chapter 27): gpt-oss-20b is ahead of vLLM for one user and level with many. Stronger speculative
+  decoding followed.
+- Since 28 December 2026 the focus is coding agents on one GPU; new CPU speed work is paused.
+- A stage plan through Release v0.1 and the two stages after it, with a locked vision and a dated change list.
 
 **Next:** the appendices collect the glossary, every test, every experiment and the benchmarking method in one place.

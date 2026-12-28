@@ -31,7 +31,7 @@ summary: Engine Steps 90–97. An idle model gives its GPU memory away and keeps
 This chapter covers engine Steps 90–97, all on 22 December 2026. It is the feature Ember is named after: embers stay warm
 and relight at once. Most models on a server are idle most of the time, and an idle model still fills its GPU.
 
-vLLM has a sleep mode, but it is off by default, it needs one process per model, and it forgets every conversation. Ollama
+vLLM has a sleep mode, but it is off by default, it needs one process per model, and unless it is set up otherwise it forgets every conversation. Ollama
 simply unloads an idle model and loads the file again. The goal here: sleep on by default, conversations kept, several
 models in one server.
 
@@ -99,7 +99,7 @@ back.
 
 | 8,000-token chat, asleep, next turn arrives | first token |
 |---|---|
-| vLLM (reads everything again) | 784 ms |
+| vLLM, plain sleep (reads everything again) * | 784 ms |
 | **Ember** | **170 ms** |
 | Ember, never slept | 21 ms |
 
@@ -191,8 +191,12 @@ sleeping servers may wake, so the test contains one, with Ember's rules.
 |---|---|---|---|
 | 1.5B, 4-bit | **0.15** | 0.23 | 3.4 |
 | 7B, 4-bit | **0.54** | 0.73 | 4.5 |
-| next turn of an 8,000-token chat, 1.5B | **0.18** | 0.86 | 4.1 |
-| next turn of an 8,000-token chat, 7B | **0.61** | 3.27 | 7.1 |
+| next turn of an 8,000-token chat, 1.5B | 0.18 | 0.86 * | 4.1 |
+| next turn of an 8,000-token chat, 7B | 0.61 | 3.27 * | 7.1 |
+
+> \* **Correction (24 December 2026).** These rows are not a fair comparison. vLLM can move conversations to RAM and keep them there
+> through a sleep, with KV offloading and `reset_connector=False`. We had not used that setting, so vLLM had to read everything again.
+> Ember's own numbers stand; who is faster is open until both are measured that way.
 
 **Three models that fit together on vLLM** (1.5B and 7B in 4-bit, 0.5B in bf16), one request per second:
 
@@ -211,7 +215,7 @@ sleeping servers may wake, so the test contains one, with Ember's rules.
 | Ollama | 23.9 s | 102.8 s |
 | vLLM, sleep mode | didn't fit in the machine's 36 GB of RAM | |
 
-**What is won:** waking, and going on with a conversation.
+**What is won:** waking. Going on with a conversation is open, see the correction above.
 
 **What is lost:**
 - **When everything fits, keeping it awake wins**, and vLLM can where Ember can't. Our 7B takes 18.7 GB while awake, because
@@ -256,11 +260,11 @@ was planned, mostly because of the hang. All GPU work so far comes to about **\$
 - A wake is a copy, so the link sets the limit: 12.3 GB/s on this machine, half of what was assumed.
 - Memory can be exchanged behind addresses that stay. Recorded graphs survive, and only one of three weight layouts moves.
 - Conversations go to RAM in blocks and return one by one. The next turn of an 8,000-token chat on a sleeping 1.5B takes
-  0.18 s, against 0.86 for vLLM.
+  0.18 s.
 - Being able to sleep costs a busy server nothing, once copies are started once per step.
 - Several models share one GPU by three rules: least recently used leaves, busy ones take turns, the least served goes next.
 - Short of RAM, models sleep in a file. On a CPU the file is mapped at the weights' own addresses.
-- Ember wins wherever something sleeps. When all models fit, vLLM with everything awake is far ahead, because Ember's 4-bit
+- Ember wakes a model faster than vLLM and Ollama. When all models fit, vLLM with everything awake is far ahead, because Ember's 4-bit
   7B takes too much GPU memory.
 - A library's rounding rule took a whole machine down, and a scoreboard found it.
 
