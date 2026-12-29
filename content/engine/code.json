@@ -2,7 +2,7 @@
   "start": {
     "file": "Terminal",
     "lang": "bash",
-    "code": "ember serve openai/gpt-oss-20b --max-seq 65536 \\\n  --kv-cache-mb 6000 --prefix-cache-mb 6000"
+    "code": "ember serve openai/gpt-oss-20b"
   },
   "connect": {
     "file": "Terminal",

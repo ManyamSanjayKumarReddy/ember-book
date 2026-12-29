@@ -59,7 +59,7 @@ function mdx(slug, md) {
     )
     .join("")
     // A name in the bar above each block of code.
-    .replace(/^```(bash|python|yaml|json)$/gm, (_, lang) => `\`\`\`${lang} ${{ bash: "Terminal", python: "Python", yaml: "ember.yaml", json: slug === "agents" ? "opencode.json" : "JSON" }[lang]}`)
+    .replace(/^```(bash|python|yaml|json)$/gm, (_, lang) => `\`\`\`${lang} ${{ bash: "Terminal", python: "Python", yaml: slug === "agents" ? "config.yaml" : "ember.yaml", json: slug === "agents" ? "opencode.json" : "JSON" }[lang]}`)
     // GitHub's callouts, as Mintlify's own.
     .replace(/^> \[!(NOTE|TIP|WARNING)\]\n((?:> .*\n?)+)/gm, (_, kind, text) => {
       const tag = kind[0] + kind.slice(1).toLowerCase();
