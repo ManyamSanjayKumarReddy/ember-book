@@ -114,8 +114,7 @@ A 27B model in 16 bits needs 54 GB. In 4 bits it should fit. It did not, at firs
 
 After that: 17.3 GB of weights and room for one conversation of 32,768 tokens.
 
-What 4 bits cost in quality is measured only for the smallest model, and there it is a lot: the 0.8B's perplexity rises from 18.30 to 19.72, 7.7%. For the 9B and the 27B it is
-**not measured yet**.
+What 4 bits cost in quality depends on the size. On text the models had not seen, perplexity rises by 4 to 6% for the 0.8B, about 1% for the 9B and 0.6% for the 27B. On a famous novel, which they know partly by heart, it is more: 8%, 16% and 3%.
 
 ## 30.5 Does it work?
 
