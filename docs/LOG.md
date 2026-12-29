@@ -900,3 +900,7 @@ The user wants the link preview to look like the front page's hero, not the hill
 - **Also:** eleven new glossary entries; Appendix B with a new B.18 (51 files, 229 tests now); Appendix C with the new measurements; the preface no longer says that no GPU is needed.
 - **Site and docs:** a new guide, Memory; models, coding agents and benchmarks from rc5, the llama.cpp losses included; the prefix-cache code on `/read` has a new part and a note for it.
 - **Checks:** lint, build, `test:access` all passed on a production build; Mintlify without broken links or anchors; `/read` and `/benchmarks` looked at in dark mode, 1920 wide.
+
+## 2026-12-29: Guides of 0.1.0rc6
+
+The guides and the results from the engine (`scripts/sync-engine.mjs`): room for agents without settings, 4 bits where 16 only just fit, what 4 bits cost, the comparison with llama.cpp and Ollama. No new chapter.
