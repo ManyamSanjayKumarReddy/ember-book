@@ -7,10 +7,10 @@ import { NextRequest, NextResponse } from "next/server";
  *  2. An optimistic first check: a request for book content with no session cookie at all goes to /sign-in. It does
  *     not read the database and does not trust the cookie (a cookie can be forged). The real check (a valid session
  *     from a GitHub sign-in) is lib/access.ts, in every page and route.
- * The front page, /benchmarks, the book's contents (/read), the guides (/docs, and what Mintlify's pages load), sign-in, auth endpoints and the visitor count are public and never reach the second check.
+ * Only chapters (/read/...) and the API reach the second check. Everything else is public, or does not exist: then the visitor sees that at
+ * once, and is not asked to sign in for it.
  */
-const PUBLIC = new Set(["/", "/benchmarks", "/sign-in", "/privacy", "/read", "/api/visit", "/api/request"]);
-const PUBLIC_UNDER = /^\/(docs|book|_mintlify|mintlify-assets)(\/|$)/;
+const PUBLIC_API = new Set(["/api/visit", "/api/request"]);
 
 export function proxy(request: NextRequest) {
   const canonical = process.env.CANONICAL_HOST;
@@ -23,9 +23,10 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
   const path = request.nextUrl.pathname;
-  if (PUBLIC.has(path) || PUBLIC_UNDER.test(path)) return NextResponse.next();
+  const api = path.startsWith("/api/") && !PUBLIC_API.has(path);
+  if (!api && !path.startsWith("/read/")) return NextResponse.next();
   if (getSessionCookie(request)) return NextResponse.next();
-  if (path.startsWith("/api/")) {
+  if (api) {
     return NextResponse.json({ error: "Sign in to read the book." }, { status: 401 });
   }
   const url = new URL("/sign-in", request.url);
