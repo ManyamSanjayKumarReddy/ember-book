@@ -6,11 +6,12 @@ icon: "flame"
 ---
 
 ```bash Terminal
-pip install "ember-llm[gpu]"
-ember serve openai/gpt-oss-20b
+curl -fsSL https://ember.theskilledguru.com/install.sh | sh
+ember serve openai/gpt-oss-20b -d
+ember chat
 ```
 
-This downloads the model, opens a chat page at `http://localhost:8000`, and gives your programs an OpenAI-compatible API at `http://localhost:8000/v1`.
+This installs Ember, downloads the model, and lets you chat with it in the terminal. There is also a chat page at `http://localhost:8000`, and your programs get an OpenAI-compatible API at `http://localhost:8000/v1`.
 
 gpt-oss-20b needs a card with 24 GB. The [quickstart](/quickstart) has smaller models, and one for a computer without a GPU.
 
@@ -44,6 +45,6 @@ gpt-oss-20b needs a card with 24 GB. The [quickstart](/quickstart) has smaller m
 
 ## Before you start
 
-- **Ember needs Linux** and Python 3.10 or newer. For a GPU: NVIDIA, 2020 or later.
+- **Ember needs Linux.** The installer brings its own Python. For a GPU: NVIDIA, 2020 or later.
 - **Tool calls** work with Qwen2.5, Qwen3, Qwen3.5 to 3.8 and gpt-oss.
 - **Not there yet:** structured output, pictures, several GPUs, AMD GPUs, Windows and macOS.

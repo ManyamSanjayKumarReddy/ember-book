@@ -14,7 +14,7 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 
 const mono = "font-mono text-[0.93em] text-[#f4f2ee] [overflow-wrap:anywhere]";
-const SERVE = "ember serve openai/gpt-oss-20b";
+const SERVE = "ember serve openai/gpt-oss-20b -d";
 
 /** One window, four ways to use Ember. Each is two or three short steps with something to copy. */
 export function Connect({ code }: { code: Record<"start" | "connect" | "python", Piece> }) {
@@ -85,12 +85,12 @@ export function Connect({ code }: { code: Record<"start" | "connect" | "python",
           </Step>
         </Panel>
 
-        <Panel id="chat" on={on} note={<>The chat page is part of Ember: nothing else to install, and no account. In the terminal, <code className={mono}>ember chat Qwen/Qwen2.5-0.5B-Instruct</code> does the same without a server.</>}>
+        <Panel id="chat" on={on} note={<>The chat page is part of Ember: nothing else to install, and no account. Or stay in the terminal: <code className={mono}>ember chat</code> talks to the same model.</>}>
           <Step n={1} title="Start Ember">
             <Line text={SERVE} />
           </Step>
           <Step n={2} title="No GPU? Start a small model instead">
-            <Line text="ember serve Qwen/Qwen2.5-0.5B-Instruct" />
+            <Line text="ember serve Qwen/Qwen2.5-0.5B-Instruct -d" />
           </Step>
           <Step n={3} title="Open the chat page">
             <Line text="http://localhost:8000" prompt="" />

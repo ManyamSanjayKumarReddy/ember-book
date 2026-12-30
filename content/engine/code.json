@@ -2,7 +2,7 @@
   "start": {
     "file": "Terminal",
     "lang": "bash",
-    "code": "ember serve openai/gpt-oss-20b"
+    "code": "ember serve openai/gpt-oss-20b -d"
   },
   "connect": {
     "file": "Terminal",

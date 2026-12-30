@@ -114,5 +114,8 @@ const steps = (await result("agent_gptoss_fix.json"))
   .filter((r) => r.prompt.tokens > 3000)
   .map((r) => ({ tokens: r.prompt.tokens, read: r.prompt.read, seconds: r.seconds.read }));
 await fs.writeFile(path.join(OUT, "agent.json"), JSON.stringify({ steps, clock: (await result("clock_laptop.json")).requests }, null, 2) + "\n");
+// `curl -fsSL https://ember.theskilledguru.com/install.sh | sh`
+await fs.mkdir(path.join(ROOT, "public"), { recursive: true });
+await fs.copyFile(path.join(ENGINE, "scripts/install.sh"), path.join(ROOT, "public", "install.sh"));
 await fs.writeFile(path.join(OUT, "code.json"), JSON.stringify(code, null, 2) + "\n");
 console.log(`mintlify: ${GUIDES.length} guides; content/engine: the results, ${Object.keys(code).length} pieces of code, from ${ENGINE}`);

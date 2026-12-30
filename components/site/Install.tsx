@@ -4,12 +4,13 @@ import { useState } from "react";
 
 import { CopyButton } from "@/components/site/CopyButton";
 
+const GET = "curl -fsSL https://ember.theskilledguru.com/install.sh | sh";
 const HOW = {
-  gpu: { label: "NVIDIA GPU", lines: ['pip install "ember-llm[gpu]"', "ember serve openai/gpt-oss-20b"], note: "For a card with 24 GB. Linux, Python 3.10 or newer." },
-  cpu: { label: "CPU only", lines: ["pip install ember-llm --extra-index-url https://download.pytorch.org/whl/cpu", "ember serve Qwen/Qwen2.5-0.5B-Instruct"], note: "A small model, to try it. Linux, Python 3.10 or newer." },
+  gpu: { label: "NVIDIA GPU", lines: [GET, "ember serve openai/gpt-oss-20b -d", "ember chat"], note: "For a card with 24 GB. Linux; it brings its own Python." },
+  cpu: { label: "CPU only", lines: [GET, "ember serve Qwen/Qwen2.5-0.5B-Instruct -d", "ember chat"], note: "A small model, to try it. Linux; it brings its own Python." },
 };
 
-/** The two commands, for a GPU or a CPU machine, with a copy button. */
+/** The commands, for a GPU or a CPU machine, with a copy button. */
 export function Install() {
   const [on, setOn] = useState<keyof typeof HOW>("gpu");
   return (
