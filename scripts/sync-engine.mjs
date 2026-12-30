@@ -9,7 +9,7 @@ const OUT = path.join(ROOT, "content", "engine");
 const DOCS = path.join(ROOT, "mintlify");
 const SITE = "https://ember.theskilledguru.com";
 const REPO = "https://github.com/ManyamSanjayKumarReddy/ember/blob/main/";
-const GUIDES = ["quickstart", "agents", "apps", "models", "memory", "configuration", "api", "docker", "how-it-works", "troubleshooting"];
+const GUIDES = ["quickstart", "agents", "apps", "models", "memory", "config-file", "configuration", "api", "docker", "how-it-works", "troubleshooting"];
 
 const read = (f) => fs.readFile(path.join(ENGINE, f), "utf8");
 
@@ -33,7 +33,8 @@ const ABOUT = {
   apps: ["Talk to a model in the browser, the terminal, or from your own program.", "message-circle"],
   models: ["What runs today, how it was checked, and what comes next.", "boxes"],
   memory: ["What fits on your GPU, and what Ember keeps for the next message.", "memory-stick"],
-  configuration: ["Every setting: flags, one YAML file, environment variables.", "sliders-horizontal"],
+  "config-file": ["ember.yaml: every line explained, and ready-made files to copy.", "file-cog"],
+  configuration: ["The rest of the settings: in the file, as flags, in the environment.", "sliders-horizontal"],
   api: ["Endpoints, tool calls, the report for each request, keys and limits.", "plug"],
   docker: ["CPU and GPU images, compose, Open WebUI.", "container"],
   "how-it-works": ["The path of a request through the engine, folder by folder.", "workflow"],
@@ -114,8 +115,5 @@ const steps = (await result("agent_gptoss_fix.json"))
   .filter((r) => r.prompt.tokens > 3000)
   .map((r) => ({ tokens: r.prompt.tokens, read: r.prompt.read, seconds: r.seconds.read }));
 await fs.writeFile(path.join(OUT, "agent.json"), JSON.stringify({ steps, clock: (await result("clock_laptop.json")).requests }, null, 2) + "\n");
-// `curl -fsSL https://ember.theskilledguru.com/install.sh | sh`
-await fs.mkdir(path.join(ROOT, "public"), { recursive: true });
-await fs.copyFile(path.join(ENGINE, "scripts/install.sh"), path.join(ROOT, "public", "install.sh"));
 await fs.writeFile(path.join(OUT, "code.json"), JSON.stringify(code, null, 2) + "\n");
 console.log(`mintlify: ${GUIDES.length} guides; content/engine: the results, ${Object.keys(code).length} pieces of code, from ${ENGINE}`);

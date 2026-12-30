@@ -49,6 +49,7 @@
       {
         "group": "Look it up",
         "pages": [
+          "config-file",
           "configuration",
           "api",
           "troubleshooting",
