@@ -920,3 +920,7 @@ A section between Connect and the book (`components/site/Hub.tsx`): what Ember H
 ## 2027-01-02: Guides of 0.1.0rc12
 
 Reading ahead while the user types, `ember logs --totals`, the new log lines, the order of an agent's prompt.
+
+## 2027-01-02: A link to Ember Hub
+
+The Hub has its address now, https://ember-hub.theskilledguru.com. Its section on the front page has a button to it, and says that it is in beta with accounts by invitation. Live on the user's word.

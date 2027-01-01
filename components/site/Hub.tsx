@@ -13,7 +13,9 @@ const MODELS: [name: string, state: "Awake" | "Asleep", note: string][] = [
   ["Summaries", "Asleep", "Wakes on the next request"],
 ];
 
-/** Ember Hub, the dashboard for several models. It is in beta and has no public address yet, so there is nothing to link to. */
+const HUB_URL = "https://ember-hub.theskilledguru.com";
+
+/** Ember Hub, the dashboard for several models. It is in beta; only its owner can make accounts. */
 export function Hub() {
   return (
     <section id="hub" className="px-4 py-24 sm:px-6 sm:py-32">
@@ -34,6 +36,12 @@ export function Hub() {
               </div>
             ))}
           </dl>
+          <a
+            href={HUB_URL}
+            className="mt-10 inline-flex items-center rounded-full bg-white px-7 py-4 font-medium text-[#1b1917] transition-transform duration-150 hover:-translate-y-0.5"
+          >
+            See Ember Hub
+          </a>
         </div>
         <div className="flex flex-col justify-center">
           <figure>
@@ -58,7 +66,7 @@ export function Hub() {
             </ul>
           </figure>
           <p className="mt-7 text-[15px] leading-relaxed text-muted text-pretty">
-            The Hub is in beta and not out yet. It runs models on Ember, with vLLM as an option.
+            The Hub is in beta. Accounts are by invitation for now. It runs models on Ember, with vLLM as an option.
           </p>
         </div>
       </Reveal>
