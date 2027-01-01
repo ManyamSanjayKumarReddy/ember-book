@@ -758,7 +758,11 @@ while the tab is visible. Digits roll to new values. Test users (`test-*`) are n
   system font; they are Geist now. The link preview reads files, which made it a per-request page; its files are cached, so it is
   static again.
 - **Checks:** build and lint clean; `test:access` all passed on port 3100; screenshots of the landing page, sign-in, privacy and
-  chapters (light, dark, phone): no sideways scroll, no console errors. No chapter text changed. **Not committed, not deployed.**
+  chapters (light, dark, phone): no sideways scroll, no console errors. No chapter text changed. **Live with the guides of 0.1.0rc12 (2027-01-02, on the user's word).
+
+## 2027-01-02: Guides of 0.1.0rc12
+
+Reading ahead while the user types, `ember logs --totals`, the new log lines, the order of an agent's prompt.**
 
 **Second pass** (user: redo the numbers, "Ember, written by hand" without the terminal, "89 steps", "Who is reading", the visitor count):
 numbers as scene tiles with comparison bars; the terminal replaced by the video's device (logo fixed, word and scene change,
@@ -859,7 +863,11 @@ play, then with sound and the browser's controls; the poster returns at the end.
 - **Docs:** `mintlify/` (`docs.json`, `index.mdx`, and the engine's guides written by `sync-engine.mjs`). Preview: `npm run docs`, port 3200. Live: Mintlify's free plan, shown under `/docs` by rewrites (`DOCS_ORIGIN`).
   Needs the user: a Mintlify account with this repo connected. The site's own `/docs` pages go; a copy is in `~/Documents/ember-night-stage12/old-docs-pages/`.
 - **A comparison leaves the front page:** gpt-oss-20b editing a text, 166 against 93 tokens/s. vLLM's `suffix` method reached 162 there (engine log, Step 111b). The engine's README gets the same correction.
-- **Checks:** lint and build clean; `test:access` on a production build, 89 of 89 (its check for the chapter list now looks at `/read`, and that `/` does not have it); Mintlify's `validate` and `broken-links` clean; looked at in light, dark, 1280 and 390 wide. **Not committed, not deployed.**
+- **Checks:** lint and build clean; `test:access` on a production build, 89 of 89 (its check for the chapter list now looks at `/read`, and that `/` does not have it); Mintlify's `validate` and `broken-links` clean; looked at in light, dark, 1280 and 390 wide. **Live with the guides of 0.1.0rc12 (2027-01-02, on the user's word).
+
+## 2027-01-02: Guides of 0.1.0rc12
+
+Reading ahead while the user types, `ember logs --totals`, the new log lines, the order of an agent's prompt.**
 
 ### Third round, the same day (user: nine fixes, then the hero again)
 
@@ -904,3 +912,11 @@ The user wants the link preview to look like the front page's hero, not the hill
 ## 2026-12-29: Guides of 0.1.0rc6
 
 The guides and the results from the engine (`scripts/sync-engine.mjs`): room for agents without settings, 4 bits where 16 only just fit, what 4 bits cost, the comparison with llama.cpp and Ollama. No new chapter.
+
+## Ember Hub on the front page (2027-01-01)
+
+A section between Connect and the book (`components/site/Hub.tsx`): what Ember Hub does, marked as beta. No link, because it has no public address yet. It says that the Hub runs models on Ember, with vLLM as an option. Live with the guides of 0.1.0rc12 (2027-01-02, on the user's word).
+
+## 2027-01-02: Guides of 0.1.0rc12
+
+Reading ahead while the user types, `ember logs --totals`, the new log lines, the order of an agent's prompt.

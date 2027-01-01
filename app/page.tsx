@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/landing/SiteHeader";
 import { Bars } from "@/components/site/Bars";
 import { BookSection } from "@/components/site/BookSection";
 import { Connect } from "@/components/site/Connect";
+import { Hub } from "@/components/site/Hub";
 import { Install } from "@/components/site/Install";
 import { Sponsor } from "@/components/site/Sponsor";
 import { ART } from "@/lib/art";
@@ -132,6 +133,8 @@ export default async function Home() {
             </p>
           </Reveal>
         </section>
+
+        <Hub />
 
         <BookSection />
       </main>
