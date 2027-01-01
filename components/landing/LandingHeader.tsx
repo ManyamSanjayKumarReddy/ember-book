@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Mark } from "@/components/Mark";
+import { HUB_URL } from "@/lib/hub";
 
 /** Fixed header: transparent over the hero (white type when that is dark: `hero`), a blurred background once the page scrolls. `dark`: the whole page is dark. Rises in on load. */
 export function LandingHeader({ hero, dark, stars, visitors, action }: { hero: boolean; dark: boolean; stars?: React.ReactNode; visitors?: React.ReactNode; action?: React.ReactNode }) {
@@ -31,8 +32,9 @@ export function LandingHeader({ hero, dark, stars, visitors, action }: { hero: b
             ["/docs", "Docs"],
             ["/benchmarks", "Benchmarks"],
             ["/read", "Book"],
+            [HUB_URL, "Hub"],
           ].map(([href, label]) => (
-            <li key={href}>
+            <li key={href} className={href === HUB_URL ? "max-[429px]:hidden" : undefined}>
               <a href={href} className="block rounded-lg px-1.5 py-3 min-[380px]:px-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-panel sm:px-3.5">
                 {label}
               </a>

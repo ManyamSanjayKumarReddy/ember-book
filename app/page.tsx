@@ -121,6 +121,8 @@ export default async function Home() {
           </div>
         </section>
 
+        <Hub />
+
         <section id="connect" className="scroll-mt-0 px-4 py-24 sm:px-6 sm:py-32">
           <Reveal className={wrap}>
             <Head title="Connect what you use">Start Ember, point your program at it, and work as usual.</Head>
@@ -133,8 +135,6 @@ export default async function Home() {
             </p>
           </Reveal>
         </section>
-
-        <Hub />
 
         <BookSection />
       </main>

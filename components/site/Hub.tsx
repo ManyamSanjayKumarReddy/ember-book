@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/landing/Reveal";
+import { HUB_URL } from "@/lib/hub";
 
 const POINTS: [string, string][] = [
   ["Idle models sleep", "A model nobody uses gives its GPU memory back."],
@@ -12,8 +13,6 @@ const MODELS: [name: string, state: "Awake" | "Asleep", note: string][] = [
   ["Coding", "Asleep", "Wakes on the next request"],
   ["Summaries", "Asleep", "Wakes on the next request"],
 ];
-
-const HUB_URL = "https://ember-hub.theskilledguru.com";
 
 /** Ember Hub, the dashboard for several models. It is in beta; only its owner can make accounts. */
 export function Hub() {

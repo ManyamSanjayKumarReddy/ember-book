@@ -924,3 +924,5 @@ Reading ahead while the user types, `ember logs --totals`, the new log lines, th
 ## 2027-01-02: A link to Ember Hub
 
 The Hub has its address now, https://ember-hub.theskilledguru.com. Its section on the front page has a button to it, and says that it is in beta with accounts by invitation. Live on the user's word.
+
+Later the same day (the user wanted it in a better place): **Hub** in the menu of every page (not on phones under 430 pixels, where there is no room) and in the footer, and its section moved up, before Connect.

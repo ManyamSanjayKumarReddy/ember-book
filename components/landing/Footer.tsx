@@ -7,6 +7,7 @@ import { SOCIALS, SocialIcon, type Social } from "@/components/landing/SocialIco
 import { Sponsor } from "@/components/site/Sponsor";
 import { ART } from "@/lib/art";
 import { ENGINE_URL } from "@/lib/github";
+import { HUB_URL } from "@/lib/hub";
 
 const external = (href: string) => href.startsWith("http");
 /** The guides are Mintlify's pages behind a rewrite, not pages of this app. */
@@ -22,6 +23,7 @@ const COLUMNS: { title: string; links: [string, string, Social?][] }[] = [
       ["API", "/docs/api"],
       ["Docker", "/docs/docker"],
       ["Benchmarks", "/benchmarks"],
+      ["Ember Hub", HUB_URL],
     ],
   },
   {
